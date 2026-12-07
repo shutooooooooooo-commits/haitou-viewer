@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>配当株</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#1b2a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="配当株">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --ink:#1a2332; --muted:#5b6b82; --bg:#eef1f6; --card:#ffffff; --sub:#f5f7fb;
+  --navy:#1b2a4a; --navy2:#2b3f6b; --accent:#d9a933; --accent-soft:#fbf1d6; --line:#d8dee9;
+  --ok:#2e7d32; --okbg:#e6f4ea; --ng:#c62828; --ngbg:#fdecea; --warn:#9a6700; --warnbg:#fff4d6;
+  --gray:#5b6b82; --graybg:#eceff4; --bar:#2b3f6b; --bar-now:#d9a933;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#e6ebf3; --muted:#9aa8bd; --bg:#0f1626; --card:#18233a; --sub:#1e2a44; --line:#2a3854;
+    --navy:#14203a; --navy2:#3a5285; --accent:#e0b84a; --accent-soft:#3a3220;
+    --ok:#7bd88f; --okbg:#1d3a26; --ng:#ff8a80; --ngbg:#43201f; --warn:#f2c95b; --warnbg:#3d3218;
+    --gray:#aab6c8; --graybg:#26324a; --bar:#5d78b3; --bar-now:#e0b84a;
+  }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html{font-size:17px; -webkit-text-size-adjust:100%;}
+body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); line-height:1.5;}
+body.has-tabs{padding-bottom:calc(72px + env(safe-area-inset-bottom));}
+.num,td,.kv b,.metric .v{font-variant-numeric:tabular-nums;}
+header{position:sticky; top:0; z-index:20; background:var(--navy); color:#fff; padding:calc(10px + env(safe-area-inset-top)) 16px 10px; display:flex; align-items:center; gap:10px; min-height:52px;}
+header .ttl{font-size:1.12rem; font-weight:800; letter-spacing:.02em; white-space:nowrap;}
+header .sub{font-size:.7rem; color:#c8d2e4; margin-left:auto; text-align:right; line-height:1.3;}
+header .back{background:none; border:0; color:#fff; font-size:1rem; font-weight:700; padding:6px 10px 6px 0; margin-right:2px;}
+main{max-width:760px; margin:0 auto; padding:14px 12px 24px;}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px;}
+.card.tap{cursor:pointer;}
+.card.tap:active{background:var(--sub);}
+h2{font-size:1.05rem; margin:0 0 10px; display:flex; align-items:center; gap:8px;}
+h3{font-size:.95rem; margin:16px 0 8px;}
+.small{font-size:.8rem; color:var(--muted);}
+.muted{color:var(--muted);}
+.center{text-align:center;}
+button{font:inherit; cursor:pointer;}
+.btn{display:block; width:100%; padding:15px 16px; margin:10px 0; border-radius:12px; border:1px solid var(--line); background:var(--card); font-size:1rem; font-weight:700; color:var(--ink); text-align:center;}
+.btn.primary{background:var(--navy); color:#fff; border-color:var(--navy);}
+.btn.ghost{background:transparent;}
+input[type=password],input[type=search]{width:100%; font:inherit; font-size:1rem; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink);}
+.screen{min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:24px 20px calc(24px + env(safe-area-inset-bottom)); max-width:480px; margin:0 auto;}
+.screen .logo{width:84px; height:84px; margin:0 auto 14px; display:block;}
+.screen h1{font-size:1.3rem; text-align:center; margin:0 0 6px;}
+.err{color:var(--ng); font-size:.88rem; min-height:1.3em; margin-top:6px;}
+.alertbox{background:var(--ngbg); color:var(--ng); border-radius:12px; padding:14px; font-weight:700; text-align:center;}
+/* metrics */
+.metrics{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+.metric{background:var(--sub); border-radius:12px; padding:10px 12px;}
+.metric .l{font-size:.75rem; color:var(--muted);}
+.metric .v{font-size:1.22rem; font-weight:800; margin-top:2px; word-break:break-all;}
+.metric.big{grid-column:1/-1;}
+.metric.big .v{font-size:1.6rem;}
+/* toggle */
+.seg{display:flex; background:var(--graybg); border-radius:12px; padding:4px; gap:4px; margin:0 0 14px;}
+.seg button{flex:1; border:0; background:transparent; padding:10px 6px; border-radius:9px; font-size:.9rem; font-weight:700; color:var(--muted);}
+.seg button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12);}
+/* badges */
+.badge{display:inline-block; font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--graybg); color:var(--gray); white-space:nowrap; vertical-align:middle; line-height:1.6;}
+.b-ok{background:var(--okbg); color:var(--ok);} .b-ng{background:var(--ngbg); color:var(--ng);} .b-warn{background:var(--warnbg); color:var(--warn);}
+.b-gold{background:var(--accent-soft); color:var(--warn);}
+.acc0{background:#e3ecfb; color:#2552a3;} .acc1{background:#e4f5ef; color:#1f7a57;} .acc2{background:#f6e9fb; color:#7b3a99;}
+.acc3{background:#fdeee3; color:#a4521c;} .acc4{background:#e9f4fb; color:#1f6d8f;} .acc5{background:#f3f0e4; color:#6b5d1f;}
+@media (prefers-color-scheme: dark){
+  .acc0{background:#22355c; color:#a9c4f5;} .acc1{background:#1d3d33; color:#8fdcbc;} .acc2{background:#3a2647; color:#dcb4ef;}
+  .acc3{background:#43301f; color:#f2b98d;} .acc4{background:#1d3746; color:#94d2ef;} .acc5{background:#38341f; color:#e4d68e;}
+}
+/* chart */
+.mchart{display:flex; align-items:flex-end; gap:4px; height:170px; padding-top:20px;}
+.mcol{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0;}
+.mcol .val{font-size:.58rem; color:var(--muted); white-space:nowrap; margin-bottom:2px; font-variant-numeric:tabular-nums;}
+.mcol .bar{width:100%; max-width:30px; background:var(--bar); border-radius:5px 5px 2px 2px; min-height:0;}
+.mcol.now .bar{background:var(--bar-now);}
+.mcol .m{font-size:.68rem; color:var(--muted); margin-top:4px;}
+.mcol.now .m{color:var(--ink); font-weight:800;}
+/* lists */
+.row{padding:12px 0; border-top:1px solid var(--line);}
+.row:first-child{border-top:0; padding-top:0;}
+.list-item{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px; cursor:pointer;}
+.list-item:active{background:var(--sub);}
+.li-head{display:flex; align-items:flex-start; gap:8px;}
+.li-name{font-weight:800; font-size:1.02rem; line-height:1.35; flex:1; min-width:0;}
+.li-code{font-size:.75rem; color:var(--muted); font-weight:600; margin-left:4px;}
+.li-badges{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;}
+.li-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:6px 10px; margin-top:10px;}
+.li-grid div{min-width:0;}
+.li-grid .l{font-size:.68rem; color:var(--muted);}
+.li-grid .v{font-size:.92rem; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.chev{color:var(--muted); font-size:1.1rem; padding-left:4px;}
+/* tables */
+table{width:100%; border-collapse:collapse; font-size:.88rem;}
+th,td{text-align:left; padding:8px 6px; border-top:1px solid var(--line); vertical-align:top;}
+th{font-size:.75rem; color:var(--muted); font-weight:700; border-top:0;}
+td.r,th.r{text-align:right; white-space:nowrap;}
+.kv{display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:.92rem;}
+.kv > span{color:var(--muted);}
+.kv > b{text-align:right; font-weight:700; word-break:break-word;}
+/* proposals */
+.swap{display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:stretch;}
+.side{background:var(--sub); border-radius:12px; padding:10px;}
+.side .tag{font-size:.7rem; font-weight:800; letter-spacing:.05em;}
+.side.sell .tag{color:var(--ng);} .side.buy .tag{color:var(--ok);}
+.side .nm{font-weight:800; font-size:.95rem; line-height:1.35; margin-top:2px;}
+.side .meta{font-size:.75rem; color:var(--muted); margin-top:4px; font-variant-numeric:tabular-nums;}
+.arrow{align-self:center; font-size:1.3rem; color:var(--muted);}
+.score{font-size:1.6rem; font-weight:800; color:var(--navy2);}
+@media (prefers-color-scheme: dark){ .score{color:var(--accent);} }
+.delta-pos{color:var(--ok); font-weight:800;} .delta-neg{color:var(--ng); font-weight:800;}
+.mk{display:inline-block; width:1.4em; text-align:center; font-weight:800;}
+.mk.o{color:var(--ok);} .mk.x{color:var(--ng);} .mk.n{color:var(--muted);}
+.note{background:var(--sub); border-radius:10px; padding:10px 12px; font-size:.86rem; line-height:1.6; white-space:pre-wrap; word-break:break-word;}
+.alert-item{display:flex; gap:8px; padding:8px 0; border-top:1px solid var(--line); font-size:.9rem;}
+.alert-item:first-child{border-top:0;}
+.alert-item .an{font-weight:800; white-space:nowrap;}
+/* tabbar */
+nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:30; display:flex; background:var(--card); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom);}
+nav.tabs button{flex:1; border:0; background:none; padding:9px 0 10px; font-size:.78rem; font-weight:700; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px;}
+nav.tabs button svg{width:24px; height:24px;}
+nav.tabs button.on{color:var(--navy2);}
+@media (prefers-color-scheme: dark){ nav.tabs button.on{color:var(--accent);} }
+.hidden{display:none !important;}
+.empty{padding:20px 6px; text-align:center; color:var(--muted);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+(function(){
+"use strict";
+
+var KEY_LS = "dpwa_key_v1";
+var MODE_LS = "dpwa_yield_mode_v1";
+var DATA_URL = "data.enc.json";
+
+var root = document.getElementById("root");
+var D = null;          // 復号済みデータ（メモリのみ・永続化しない）
+var META = null;       // data.enc.json のメタ情報
+var YS = 1, PS = 1;    // 利回りの倍率：%形式で格納されている前提のため常に 1（固定）
+var scrollPos = {};
+var navDepth = 0;
+
+/* ---------- utils ---------- */
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function isNum(v){ return typeof v === "number" && isFinite(v); }
+function arr(v){ return Array.isArray(v) ? v : []; }
+function obj(v){ return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+function nz(v){ return v !== null && v !== undefined && v !== ""; }
+function yen(v){ return isNum(v) ? Math.round(v).toLocaleString("ja-JP") + "円" : "—"; }
+function price(v){ return isNum(v) ? v.toLocaleString("ja-JP", {maximumFractionDigits:1}) + "円" : "—"; }
+function signedYen(v){ if(!isNum(v)) return "—"; var r = Math.round(v); return (r > 0 ? "+" : r < 0 ? "−" : "±") + Math.abs(r).toLocaleString("ja-JP") + "円"; }
+function pct(v, scale){ return isNum(v) ? (v * (scale || 1)).toFixed(2) + "%" : "—"; }
+function num(v, d){ return isNum(v) ? v.toLocaleString("ja-JP", {maximumFractionDigits: d == null ? 2 : d}) : "—"; }
+function shares(v){ return isNum(v) ? v.toLocaleString("ja-JP") + "株" : "—"; }
+function compactYen(v){
+  if(!isNum(v) || v <= 0) return "";
+  if(v >= 10000) return (v / 10000).toFixed(v >= 100000 ? 0 : 1) + "万";
+  return Math.round(v).toLocaleString("ja-JP");
+}
+function fmtDate(s){
+  if(!nz(s)) return "—";
+  var d = new Date(s);
+  if(isNaN(d.getTime())) return String(s);
+  var p = function(n){ return (n < 10 ? "0" : "") + n; };
+  var hasTime = /T|\d:\d/.test(String(s));
+  return d.getFullYear() + "/" + p(d.getMonth()+1) + "/" + p(d.getDate()) + (hasTime ? " " + p(d.getHours()) + ":" + p(d.getMinutes()) : "");
+}
+var KEYJA = {
+  code:"コード", name:"銘柄", price:"株価", shares:"株数", amount:"金額", dividend_yield:"配当利回り",
+  total_yield:"総合利回り", reason:"理由", reason_ja:"理由", note:"メモ", label:"項目", points:"点",
+  score:"スコア", value:"値", detail:"詳細", swap_estimate:"同額の目安", buy_shares:"購入株数",
+  buy_amount:"購入金額", estimated_shares:"目安株数", estimated_amount:"目安金額", sector:"セクター",
+  market:"市場", gap:"差", status:"状態", title:"タイトル", date:"日付", category:"区分"
+};
+function keyJa(k){ return KEYJA[k] || k; }
+function fmtAny(v){
+  if(v == null) return "—";
+  if(typeof v === "number") return num(v);
+  if(typeof v === "boolean") return v ? "はい" : "いいえ";
+  if(Array.isArray(v)) return v.map(fmtAny).join("、");
+  if(typeof v === "object") return Object.keys(v).map(function(k){ return keyJa(k) + ": " + fmtAny(v[k]); }).join(" / ");
+  return String(v);
+}
+function kvRows(pairs){
+  return '<div class="kv">' + pairs.filter(function(p){ return p; }).map(function(p){
+    return "<span>" + esc(p[0]) + "</span><b>" + (p[2] ? p[1] : esc(p[1])) + "</b>";
+  }).join("") + "</div>";
+}
+function statusClass(s){
+  var t = String(s == null ? "" : s).toLowerCase();
+  if(!t) return "";
+  if(/warn|注意|保留|pending|partial|一部|要確認|watch|不明|unknown|データ不足/.test(t)) return "b-warn";
+  if(/fail|\bng\b|reject|不合格|不可|×|対象外|未達|割高/.test(t)) return "b-ng";
+  if(/pass|\bok\b|合格|適合|○|クリア|良|割安/.test(t)) return "b-ok";
+  return "";
+}
+function statusBadge(prefix, s){
+  if(!nz(s)) return '<span class="badge">' + esc(prefix) + " —</span>";
+  return '<span class="badge ' + statusClass(s) + '">' + esc(prefix) + " " + esc(s) + "</span>";
+}
+var accMap = {};
+function accBadge(a){
+  var name = nz(a) ? String(a) : "未設定";
+  if(!(name in accMap)) accMap[name] = Object.keys(accMap).length % 6;
+  return '<span class="badge acc' + accMap[name] + '">' + esc(name) + "</span>";
+}
+function textOf(o, keys){
+  for(var i = 0; i < keys.length; i++){ var v = o[keys[i]]; if(nz(v) && typeof v !== "object") return String(v); }
+  return null;
+}
+function b64ToBytes(b64){
+  var bin = atob(b64);
+  var out = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/* ---------- key handling & decrypt ---------- */
+function normalizeKey(input){
+  var s = String(input || "").trim();
+  if(!/^[A-Za-z0-9\-_+/]+=*$/.test(s)) return null;
+  s = s.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/");
+  if(s.length % 4 === 1) return null;
+  while(s.length % 4) s += "=";
+  var bytes;
+  try { bytes = b64ToBytes(s); } catch(e){ return null; }
+  return bytes.length === 32 ? bytes : null;
+}
+
+function FetchError(msg){ this.message = msg; }
+function DecryptError(msg){ this.message = msg; }
+
+function loadEnc(){
+  return fetch(DATA_URL, {cache:"no-store", credentials:"same-origin"}).then(function(res){
+    if(!res.ok) throw new FetchError("HTTP " + res.status);
+    return res.json().catch(function(){ throw new DecryptError("暗号ファイルの形式が不正"); });
+  }, function(e){ throw new FetchError(e && e.message || "network"); });
+}
+
+function decrypt(keyBytes, enc){
+  if(!enc || enc.v !== 1 || enc.alg !== "AES-256-GCM" || typeof enc.iv !== "string" || typeof enc.ct !== "string"){
+    return Promise.reject(new DecryptError("暗号ファイルの形式が不正"));
+  }
+  if(!window.crypto || !crypto.subtle) return Promise.reject(new DecryptError("この環境では復号できません（HTTPS が必要）"));
+  var iv, ct;
+  try { iv = b64ToBytes(enc.iv); ct = b64ToBytes(enc.ct); } catch(e){ return Promise.reject(new DecryptError("base64 不正")); }
+  return crypto.subtle.importKey("raw", keyBytes, {name:"AES-GCM"}, false, ["decrypt"]).then(function(key){
+    return crypto.subtle.decrypt({name:"AES-GCM", iv:iv}, key, ct);
+  }).then(function(buf){
+    var text = new TextDecoder("utf-8", {fatal:true}).decode(buf);
+    var data = JSON.parse(text);
+    if(!data || typeof data !== "object" || Array.isArray(data)) throw new Error("shape");
+    ["scores","proposals","settings","universe","comments"].forEach(function(k){
+      if(!data[k] || typeof data[k] !== "object") throw new Error("missing " + k);
+    });
+    return data;
+  }).catch(function(e){
+    if(e instanceof DecryptError) throw e;
+    throw new DecryptError("復号失敗");
+  });
+}
+
+function wipe(){
+  D = null; META = null; scrollPos = {};
+  root.innerHTML = "";
+  document.body.classList.remove("has-tabs");
+}
+
+function start(){
+  var saved = null;
+  try { saved = localStorage.getItem(KEY_LS); } catch(e){}
+  if(!saved){ showKeyScreen(""); return; }
+  var kb = normalizeKey(saved);
+  if(!kb){ try { localStorage.removeItem(KEY_LS); } catch(e){} showKeyScreen("保存されていたキーの形式が不正だったため削除しました。"); return; }
+  openWith(kb, null);
+}
+
+function openWith(keyBytes, keyTextToSave){
+  showLoading();
+  loadEnc().then(function(enc){
+    return decrypt(keyBytes, enc).then(function(data){ return {enc:enc, data:data}; });
+  }).then(function(r){
+    if(keyTextToSave){ try { localStorage.setItem(KEY_LS, keyTextToSave); } catch(e){} }
+    D = r.data; META = {updated_at: r.enc.updated_at};
+    prepare();
+    showMain();
+  }).catch(function(e){
+    wipe();
+    if(e instanceof FetchError){ showFetchError(keyBytes, keyTextToSave); }
+    else {
+      try { localStorage.removeItem(KEY_LS); } catch(_){}
+      showDecryptError();
+    }
+  });
+}
+
+/* ---------- pre-screens ---------- */
+var LOGO = '<img class="logo" src="icon.svg" alt="">';
+function showKeyScreen(msg){
+  wipe();
+  root.innerHTML =
+    '<div class="screen">' + LOGO +
+    '<h1>配当株 ビューア</h1>' +
+    '<p class="small center">閲覧用のキーを入力してください。キーはこの端末にだけ保存されます。</p>' +
+    '<form id="kf" autocomplete="off">' +
+    '<input id="kin" type="password" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="キー（43文字）" aria-label="キー">' +
+    '<div class="err" id="kerr">' + esc(msg || "") + '</div>' +
+    '<button class="btn primary" type="submit">開く</button>' +
+    '</form></div>';
+  var f = document.getElementById("kf");
+  f.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var raw = document.getElementById("kin").value.trim();
+    var kb = normalizeKey(raw);
+    if(!kb){ document.getElementById("kerr").textContent = "キーの形式が正しくありません（43文字の英数字・記号 - _）。"; return; }
+    openWith(kb, raw);
+  });
+}
+function showLoading(){
+  document.body.classList.remove("has-tabs");
+  root.innerHTML = '<div class="screen">' + LOGO + '<p class="center muted">読み込み中…</p></div>';
+}
+function showDecryptError(){
+  root.innerHTML =
+    '<div class="screen">' + LOGO +
+    '<div class="alertbox">キーが違うか、データが壊れています</div>' +
+    '<p class="small center">データは表示されません。保存されていたキーはこの端末から削除しました。正しいキーを入力し直してください。</p>' +
+    '<button class="btn primary" id="rekey">キーを再入力</button></div>';
+  document.getElementById("rekey").onclick = function(){ try { localStorage.removeItem(KEY_LS); } catch(e){} showKeyScreen(""); };
+}
+function showFetchError(keyBytes, keyText){
+  root.innerHTML =
+    '<div class="screen">' + LOGO +
+    '<div class="alertbox">データを取得できませんでした</div>' +
+    '<p class="small center">通信状態を確認して、もう一度お試しください。</p>' +
+    '<button class="btn primary" id="retry">再試行</button>' +
+    '<button class="btn ghost" id="rekey">キーを入力し直す</button></div>';
+  document.getElementById("retry").onclick = function(){ openWith(keyBytes, keyText); };
+  document.getElementById("rekey").onclick = function(){ try { localStorage.removeItem(KEY_LS); } catch(e){} showKeyScreen(""); };
+}
+
+/* ---------- data access ---------- */
+function S(){ return obj(obj(D.scores).payload); }
+function P(){ return obj(obj(D.proposals).payload); }
+function ST(){ return obj(obj(D.settings).payload); }
+function holdings(){ return arr(S().holdings); }
+function universe(){ return arr(obj(D.universe).items); }
+function comments(){ return arr(obj(D.comments).items); }
+
+function prepare(){
+  accMap = {};
+  // 利回り系フィールドはすべて%形式で格納されている前提（例: 3.2 = 3.2%）。
+  // データ内容から倍率を推定することはせず、YS/PS は常に 1 のまま。
+  YS = 1;
+  PS = 1;
+  holdings().forEach(function(h){ accBadge(h.account_type); });
+}
+function yieldMode(){ try { return localStorage.getItem(MODE_LS) === "yoc" ? "yoc" : "cur"; } catch(e){ return "cur"; } }
+function setYieldMode(m){ try { localStorage.setItem(MODE_LS, m); } catch(e){} }
+function holdingYield(h){ return yieldMode() === "yoc" ? pct(h.yield_on_cost_pct) : pct(h.dividend_yield, YS); }
+function yieldLabel(){ return yieldMode() === "yoc" ? "取得利回り" : "現在利回り"; }
+
+function annualDividendTotal(){
+  var pf = obj(S().portfolio);
+  var cands = ["annual_dividend_jpy","total_annual_dividend_jpy","annual_dividend_total_jpy","annual_dividend"];
+  for(var i = 0; i < cands.length; i++){ if(isNum(pf[cands[i]]) && pf[cands[i]] > 0) return pf[cands[i]]; }
+  return holdings().reduce(function(s, h){ return s + (h.include_in_dividend_calc && isNum(h.annual_dividend) ? h.annual_dividend : 0); }, 0);
+}
+function totalMV(){
+  var pf = obj(S().portfolio);
+  if(isNum(pf.total_market_value_jpy)) return pf.total_market_value_jpy;
+  return holdings().reduce(function(s, h){ return s + (isNum(h.market_value) ? h.market_value : 0); }, 0);
+}
+
+/* ---------- main shell ---------- */
+var TABS = [
+  {id:"top", label:"トップ", icon:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'},
+  {id:"proposals", label:"提案", icon:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>'},
+  {id:"holdings", label:"保有", icon:'<rect x="4" y="12" width="4" height="8"/><rect x="10" y="8" width="4" height="12"/><rect x="16" y="4" width="4" height="16"/>'},
+  {id:"universe", label:"全銘柄", icon:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'}
+];
+function showMain(){
+  document.body.classList.add("has-tabs");
+  root.innerHTML =
+    '<header><button class="back hidden" id="back">‹ 戻る</button><div class="ttl" id="ttl">配当株</div><div class="sub" id="hsub"></div></header>' +
+    '<main id="view"></main>' +
+    '<nav class="tabs">' + TABS.map(function(t){
+      return '<button data-tab="' + t.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + t.icon + '</svg>' + t.label + '</button>';
+    }).join("") + '</nav>';
+  root.querySelectorAll("nav.tabs button").forEach(function(b){
+    b.onclick = function(){ go(b.getAttribute("data-tab")); };
+  });
+  document.getElementById("back").onclick = function(){
+    if(navDepth > 0){ history.back(); } else { location.hash = currentFrom || "holdings"; }
+  };
+  document.getElementById("hsub").textContent = "更新 " + fmtDate(S().updated_at);
+  route();
+}
+var currentView = null, currentFrom = null;
+function go(hash){
+  if(location.hash.slice(1) === hash){ route(); window.scrollTo(0, 0); return; }
+  navDepth = 0;
+  location.hash = hash;
+}
+function openDetail(code, from){ navDepth++; location.hash = "d/" + encodeURIComponent(code) + "/" + from; }
+
+function route(){
+  if(!D) return;
+  var h = location.hash.replace(/^#/, "") || "top";
+  var parts = h.split("/");
+  if(currentView && currentView !== "d") scrollPos[currentView] = window.scrollY;
+  var view = document.getElementById("view");
+  var name = parts[0], tabOn, html;
+  var back = document.getElementById("back"), ttl = document.getElementById("ttl");
+  try {
+    if(name === "d" && parts[1]){
+      var code = decodeURIComponent(parts[1]);
+      currentFrom = parts[2] || "holdings";
+      tabOn = currentFrom;
+      html = renderDetail(code);
+      back.classList.remove("hidden"); ttl.textContent = "銘柄詳細";
+    } else {
+      if(!/^(top|proposals|holdings|universe)$/.test(name)) name = "top";
+      tabOn = name; navDepth = 0;
+      back.classList.add("hidden");
+      ttl.textContent = {top:"配当株", proposals:"入れ替え提案", holdings:"保有銘柄", universe:"全銘柄"}[name];
+      html = {top:renderTop, proposals:renderProposals, holdings:renderHoldings, universe:renderUniverse}[name]();
+    }
+  } catch(e){
+    html = '<div class="card"><div class="empty">この画面の表示中にエラーが発生しました。</div></div>';
+  }
+  view.innerHTML = html;
+  root.querySelectorAll("nav.tabs button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-tab") === tabOn); });
+  bindView(name);
+  currentView = name;
+  window.scrollTo(0, name !== "d" && scrollPos[name] ? scrollPos[name] : 0);
+}
+window.addEventListener("hashchange", function(){ if(navDepth > 0 && !/^#d\//.test(location.hash)) navDepth = 0; route(); });
+
+function bindView(name){
+  var view = document.getElementById("view");
+  view.querySelectorAll("[data-code]").forEach(function(el){
+    el.addEventListener("click", function(){ openDetail(el.getAttribute("data-code"), el.getAttribute("data-from") || name); });
+  });
+  view.querySelectorAll("[data-goto]").forEach(function(el){
+    el.addEventListener("click", function(){ go(el.getAttribute("data-goto")); });
+  });
+  view.querySelectorAll(".seg button[data-mode]").forEach(function(b){
+    b.addEventListener("click", function(){ setYieldMode(b.getAttribute("data-mode")); var y = window.scrollY; route(); window.scrollTo(0, y); });
+  });
+  var q = document.getElementById("uq");
+  if(q){
+    q.addEventListener("input", function(){
+      var t = q.value.trim().toLowerCase();
+      view.querySelectorAll(".list-item[data-q]").forEach(function(el){
+        el.classList.toggle("hidden", !!t && el.getAttribute("data-q").indexOf(t) < 0);
+      });
+    });
+  }
+  var lock = document.getElementById("forget");
+  if(lock){
+    lock.addEventListener("click", function(){
+      if(confirm("この端末に保存したキーを削除して、キー入力画面に戻りますか？")){
+        try { localStorage.removeItem(KEY_LS); } catch(e){}
+        location.hash = "";
+        showKeyScreen("");
+      }
+    });
+  }
+}
+
+function yieldToggle(){
+  var m = yieldMode();
+  return '<div class="seg" role="tablist"><button data-mode="cur" class="' + (m === "cur" ? "on" : "") + '">現在利回り</button>' +
+    '<button data-mode="yoc" class="' + (m === "yoc" ? "on" : "") + '">取得利回り（YoC）</button></div>';
+}
+
+/* ---------- TOP ---------- */
+function renderTop(){
+  var s = S(), pf = obj(s.portfolio), hs = holdings();
+  var mv = totalMV(), ad = annualDividendTotal();
+  var mode = yieldMode();
+  var yv = mode === "yoc" ? pct(pf.yield_on_cost_pct) : (mv > 0 ? pct(ad / mv * 100) : "—");
+  var out = yieldToggle();
+
+  out += '<div class="card"><h2>ポートフォリオ</h2><div class="metrics">' +
+    '<div class="metric big"><div class="l">評価額合計</div><div class="v">' + esc(yen(mv)) + '</div></div>' +
+    '<div class="metric"><div class="l">年間配当合計</div><div class="v">' + esc(yen(ad)) + '</div></div>' +
+    '<div class="metric"><div class="l">' + esc(mode === "yoc" ? "取得利回り（YoC）" : "現在利回り") + '</div><div class="v">' + esc(yv) + '</div></div>' +
+    '<div class="metric"><div class="l">保有件数</div><div class="v">' + esc(isNum(pf.holdings_count) ? pf.holdings_count : hs.length) + '件</div></div>' +
+    '<div class="metric"><div class="l">' + esc(mode === "yoc" ? "現在利回り" : "YoC") + '</div><div class="v">' + esc(mode === "yoc" ? (mv > 0 ? pct(ad / mv * 100) : "—") : pct(pf.yield_on_cost_pct)) + '</div></div>' +
+    '</div>';
+  if(mode === "yoc" && (isNum(pf.yoc_coverage_pct) || isNum(pf.yoc_covered_count))){
+    out += '<p class="small">YoC 算出対象: ' + esc(isNum(pf.yoc_covered_count) ? pf.yoc_covered_count + "銘柄" : "") +
+      (isNum(pf.yoc_coverage_pct) ? "（評価額カバー率 " + pct(pf.yoc_coverage_pct) + "）" : "") + '</p>';
+  }
+  if(nz(pf.note_ja)) out += '<p class="small">' + esc(pf.note_ja) + '</p>';
+  out += '<p class="small">データ更新 ' + esc(fmtDate(s.updated_at)) + ' ／ 配信 ' + esc(fmtDate(META && META.updated_at)) + '</p></div>';
+
+  // monthly bars
+  var months = [0,0,0,0,0,0,0,0,0,0,0,0];
+  hs.forEach(function(h){
+    if(!h.include_in_dividend_calc || !isNum(h.annual_dividend)) return;
+    var ms = arr(h.dividend_months).filter(function(m){ return isNum(m) && m >= 1 && m <= 12; });
+    if(!ms.length) return;
+    ms.forEach(function(m){ months[m - 1] += h.annual_dividend / ms.length; });
+  });
+  var mx = Math.max.apply(null, months), nowM = new Date().getMonth();
+  out += '<div class="card"><h2>月別配当（税引前）</h2><div class="mchart">' + months.map(function(v, i){
+    var hgt = mx > 0 ? Math.max(v > 0 ? 2 : 0, v / mx * 100) : 0;
+    return '<div class="mcol' + (i === nowM ? " now" : "") + '"><div class="val">' + esc(compactYen(v)) + '</div><div class="bar" style="height:' + hgt.toFixed(1) + '%"></div><div class="m">' + (i + 1) + '月</div></div>';
+  }).join("") + '</div><p class="small">支払月ごとに年間配当を等分した目安（配当計算対象の銘柄のみ）。</p></div>';
+
+  // accounts
+  var acc = {}, order = [];
+  hs.forEach(function(h){
+    var k = nz(h.account_type) ? String(h.account_type) : "未設定";
+    if(!acc[k]){ acc[k] = {mv:0, ad:0, n:0}; order.push(k); }
+    acc[k].n++;
+    if(isNum(h.market_value)) acc[k].mv += h.market_value;
+    if(h.include_in_dividend_calc && isNum(h.annual_dividend)) acc[k].ad += h.annual_dividend;
+  });
+  if(order.length){
+    order.sort(function(a, b){ return acc[b].mv - acc[a].mv; });
+    out += '<div class="card"><h2>口座別内訳</h2><table><thead><tr><th>口座</th><th class="r">評価額</th><th class="r">年間配当</th></tr></thead><tbody>' +
+      order.map(function(k){
+        return '<tr><td>' + accBadge(k === "未設定" ? null : k) + ' <span class="small">' + acc[k].n + '件</span></td><td class="r">' + esc(yen(acc[k].mv)) + '</td><td class="r">' + esc(yen(acc[k].ad)) + '</td></tr>';
+      }).join("") + '</tbody></table></div>';
+  }
+
+  // latest proposal
+  var p0 = arr(P().pairs)[0];
+  if(p0){
+    var sl = sellSummary(p0);
+    out += '<div class="card tap" data-goto="proposals"><h2>最新の入れ替え提案 <span class="chev" style="margin-left:auto">›</span></h2>' +
+      '<div class="swap"><div class="side sell"><div class="tag">売り</div><div class="nm">' + esc(sl.name) + '</div></div><div class="arrow">→</div>' +
+      '<div class="side buy"><div class="tag">買い</div><div class="nm">' + esc(textOf(obj(p0.buy), ["name","code"]) || "—") + '</div></div></div>' +
+      '<div class="kv" style="margin-top:10px"><span>スコア</span><b>' + esc(num(p0.score, 1)) + '</b><span>税引後配当の増減</span><b>' + deltaHtml(p0.after_tax_dividend_delta) + '</b></div>' +
+      (arr(P().pairs).length > 1 ? '<p class="small">ほか ' + (arr(P().pairs).length - 1) + ' 件の提案があります</p>' : '') + '</div>';
+  }
+
+  // alerts
+  var al = [];
+  hs.forEach(function(h){
+    arr(h.alerts).forEach(function(a){ al.push({name: h.name || h.code, code: h.code, text: alertText(a)}); });
+  });
+  if(al.length){
+    out += '<div class="card"><h2>アラート <span class="badge b-ng">' + al.length + '</span></h2>' + al.map(function(a){
+      return '<div class="alert-item" data-code="' + esc(a.code) + '" data-from="holdings"><span class="an">' + esc(a.name) + '</span><span>' + esc(a.text) + '</span></div>';
+    }).join("") + '</div>';
+  }
+
+  // disclosures
+  var ds = arr(s.recent_disclosures).slice().sort(function(a, b){
+    return String(obj(b).date || "").localeCompare(String(obj(a).date || ""));
+  }).slice(0, 10);
+  if(ds.length){
+    out += '<div class="card"><h2>最近の開示</h2>' + ds.map(function(d){
+      d = obj(d);
+      var extra = textOf(d, ["category"]);
+      return '<div class="row"><div style="font-weight:700">' + esc(d.title || "（タイトルなし）") + '</div><div class="small">' +
+        esc(fmtDate(d.date)) + ' ・ ' + esc(d.name || d.code || "") + (extra ? ' ・ ' + esc(extra) : '') + '</div></div>';
+    }).join("") + '</div>';
+  }
+
+  // thresholds
+  var th = arr(ST().thresholds);
+  out += '<div class="card"><h2>判定基準</h2>';
+  if(th.length){
+    out += '<table><thead><tr><th>項目</th><th class="r">値</th></tr></thead><tbody>' + th.map(function(t){
+      t = obj(t);
+      return '<tr><td>' + esc(t.label || t.key || "") + (nz(t.note) ? '<div class="small">' + esc(t.note) + '</div>' : '') + '</td><td class="r">' + esc(fmtAny(t.value)) + '</td></tr>';
+    }).join("") + '</tbody></table>';
+  } else out += '<div class="empty">基準データがありません</div>';
+  if(nz(ST().updated_at) || nz(ST().mode)) out += '<p class="small">' + (nz(ST().mode) ? "モード: " + esc(ST().mode) + " ／ " : "") + "設定更新 " + esc(fmtDate(ST().updated_at)) + '</p>';
+  out += '</div>';
+
+  out += '<button class="btn ghost" id="forget">この端末のキーを削除</button>';
+  return out;
+}
+function alertText(a){
+  if(a == null) return "";
+  if(typeof a !== "object") return String(a);
+  return textOf(a, ["message","message_ja","text","label","title","detail","reason","type"]) || fmtAny(a);
+}
+function deltaHtml(v){
+  if(!isNum(v)) return "—";
+  return '<span class="' + (v > 0 ? "delta-pos" : v < 0 ? "delta-neg" : "") + '">' + esc(signedYen(v)) + '/年</span>';
+}
+function sellSummary(p){
+  var sells = arr(p.sells);
+  if(sells.length > 1){
+    return {name: sells.map(function(x){ return obj(x).name || obj(x).code; }).join("＋"), multi:true};
+  }
+  var s = obj(p.sell);
+  return {name: s.name || s.code || (sells[0] && (sells[0].name || sells[0].code)) || "—", multi:false};
+}
+
+/* ---------- PROPOSALS ---------- */
+var BUY_KNOWN = {code:1, name:1, price:1, dividend_yield:1, total_yield:1};
+function renderProposals(){
+  var p = P(), pairs = arr(p.pairs), out = "";
+  out += '<p class="small">' + (nz(p.generated_at) ? "生成 " + esc(fmtDate(p.generated_at)) : "") + (nz(p.mode) ? " ／ モード: " + esc(p.mode) : "") + '</p>';
+  if(!pairs.length) out += '<div class="card"><div class="empty">現在、条件を満たす提案はありません</div></div>';
+  pairs.forEach(function(pr, idx){
+    pr = obj(pr);
+    var sell = obj(pr.sell), buy = obj(pr.buy), sells = arr(pr.sells);
+    var c = '<div class="card">';
+    c += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="badge">提案 ' + (idx + 1) + '</span>' +
+      (pr.bundle || sells.length > 1 ? '<span class="badge b-gold">束ね売り ' + esc(pr.sell_count || sells.length) + '銘柄</span>' : '') +
+      '<span style="margin-left:auto" class="score">' + esc(num(pr.score, 1)) + '<span class="small"> 点</span></span></div>';
+    // sell side
+    var sellHtml;
+    if(sells.length > 1){
+      var tot = sells.reduce(function(s, x){ return s + (isNum(obj(x).amount) ? x.amount : 0); }, 0);
+      sellHtml = sells.map(function(x){
+        x = obj(x);
+        return '<div style="margin-top:4px"><div class="nm" style="font-size:.88rem">' + esc(x.name || x.code) + '</div><div class="meta">' + esc(shares(x.shares)) + ' ・ ' + esc(yen(x.amount)) + '</div></div>';
+      }).join("") + '<div class="meta" style="font-weight:800;color:var(--ink)">合計 ' + esc(yen(tot)) + '</div>';
+    } else {
+      var one = obj(sells[0]);
+      sellHtml = '<div class="nm">' + esc(sell.name || one.name || sell.code || "—") + '</div><div class="meta">' + esc(sell.code || one.code || "") + ' ・ ' + esc(price(isNum(sell.price) ? sell.price : one.price)) + '</div>' +
+        '<div class="meta">利回り ' + esc(pct(sell.dividend_yield, YS)) + '／総合 ' + esc(pct(sell.total_yield, YS)) + '</div>' +
+        (isNum(one.shares) || isNum(one.amount) ? '<div class="meta">' + esc(shares(one.shares)) + ' ・ ' + esc(yen(one.amount)) + '</div>' : '');
+    }
+    c += '<div class="swap"><div class="side sell"><div class="tag">売り</div>' + sellHtml + '</div><div class="arrow">→</div>' +
+      '<div class="side buy"><div class="tag">買い</div><div class="nm">' + esc(buy.name || buy.code || "—") + '</div><div class="meta">' + esc(buy.code || "") + ' ・ ' + esc(price(buy.price)) + '</div>' +
+      '<div class="meta">利回り ' + esc(pct(buy.dividend_yield, YS)) + '／総合 ' + esc(pct(buy.total_yield, YS)) + '</div></div></div>';
+    // verdict
+    if(nz(pr.verdict_type_ja) || nz(pr.verdict_rationale_ja)){
+      c += '<h3>判定 ' + (nz(pr.verdict_type_ja) ? '<span class="badge b-gold">' + esc(pr.verdict_type_ja) + '</span>' : '') + '</h3>' +
+        (nz(pr.verdict_rationale_ja) ? '<div class="note">' + esc(pr.verdict_rationale_ja) + '</div>' : '');
+    }
+    c += '<h3>効果</h3>' + kvRows([
+      ["ポートフォリオ利回り", esc(pct(pr.yield_before, PS)) + " → " + esc(pct(pr.yield_after, PS)), true],
+      ["税引後配当の増減", deltaHtml(pr.after_tax_dividend_delta), true],
+      (isNum(pr.verdict_income_ratio) || isNum(pr.verdict_capital_ratio)) ? ["インカム比／キャピタル比", num(pr.verdict_income_ratio) + " ／ " + num(pr.verdict_capital_ratio)] : null,
+      nz(pr.valuation_label) ? ["割安度", pr.valuation_label] : null,
+      nz(pr.diversification) ? ["分散", pr.diversification] : null
+    ]);
+    // score breakdown
+    var sb = arr(pr.score_breakdown);
+    if(sb.length){
+      c += '<h3>スコア内訳</h3><table><tbody>' + sb.map(function(b){
+        if(b == null || typeof b !== "object") return '<tr><td colspan="2">' + esc(fmtAny(b)) + '</td></tr>';
+        var lab = textOf(b, ["label","label_ja","name","item","key","factor"]) || "";
+        var ptsKey = ["points","score","value","pt","pts"].filter(function(k){ return isNum(b[k]); })[0];
+        var rest = Object.keys(b).filter(function(k){ return !/^(label|label_ja|name|item|key|factor)$/.test(k) && k !== ptsKey; });
+        return '<tr><td>' + esc(lab) + (rest.length ? '<div class="small">' + esc(rest.map(function(k){ return keyJa(k) + ": " + fmtAny(b[k]); }).join(" / ")) + '</div>' : '') +
+          '</td><td class="r">' + (ptsKey ? esc(num(b[ptsKey])) : "") + '</td></tr>';
+      }).join("") + '</tbody></table>';
+    }
+    // extra buy fields
+    var extra = Object.keys(buy).filter(function(k){ return !BUY_KNOWN[k] && nz(buy[k]); });
+    if(extra.length){
+      c += '<h3>同額の目安</h3>' + kvRows(extra.map(function(k){
+        var v = buy[k];
+        if(v && typeof v === "object" && !Array.isArray(v)){
+          return [keyJa(k), Object.keys(v).map(function(kk){ return keyJa(kk) + ": " + fmtMaybeYen(kk, v[kk]); }).join(" / ")];
+        }
+        return [keyJa(k), fmtMaybeYen(k, v)];
+      }));
+    }
+    if(nz(pr.note)) c += '<h3>メモ</h3><div class="note">' + esc(pr.note) + '</div>';
+    c += '</div>';
+    out += c;
+  });
+
+  var br = arr(p.buy_recommendations);
+  if(br.length){
+    out += '<div class="card"><h2>買い推奨</h2>' + br.map(function(b){
+      if(b == null || typeof b !== "object") return '<div class="row">' + esc(fmtAny(b)) + '</div>';
+      var code = textOf(b, ["code","ticker"]);
+      var name = textOf(b, ["name","company_name"]) || code || "—";
+      var reason = textOf(b, ["reason_ja","reason","rationale_ja","rationale","comment","note"]);
+      var yv = isNum(b.dividend_yield) ? pct(b.dividend_yield, YS) : null;
+      return '<div class="row"' + (code ? ' data-code="' + esc(code) + '" data-from="universe" style="cursor:pointer"' : '') + '><div style="font-weight:800">' + esc(name) +
+        (code && code !== name ? '<span class="li-code">' + esc(code) + '</span>' : '') + '</div><div class="small">' +
+        (isNum(b.price) ? esc(price(b.price)) + ' ・ ' : '') + (yv ? '利回り ' + esc(yv) : '') + (isNum(b.score) ? ' ・ スコア ' + esc(num(b.score, 1)) : '') + '</div>' +
+        (reason ? '<div class="note" style="margin-top:6px">' + esc(reason) + '</div>' : '') + '</div>';
+    }).join("") + '</div>';
+  }
+  return out;
+}
+function fmtMaybeYen(k, v){
+  if(isNum(v) && /amount|jpy|cost|value|price|金額/.test(k)) return yen(v);
+  if(isNum(v) && /shares|株数/.test(k)) return shares(v);
+  if(isNum(v) && /yield/.test(k)) return pct(v, YS);
+  return fmtAny(v);
+}
+
+/* ---------- HOLDINGS ---------- */
+function renderHoldings(){
+  var hs = holdings(), out = yieldToggle();
+  if(!hs.length) return out + '<div class="card"><div class="empty">保有銘柄がありません</div></div>';
+  out += '<p class="small">' + hs.length + '銘柄 ・ 評価額合計 ' + esc(yen(totalMV())) + '</p>';
+  hs.forEach(function(h){
+    h = obj(h);
+    var a = obj(h.screen_a), b = obj(h.screen_b);
+    out += '<div class="list-item" data-code="' + esc(h.code) + '" data-from="holdings">' +
+      '<div class="li-head"><div class="li-name">' + esc(h.name || h.code) + '<span class="li-code">' + esc(h.code) + '</span></div><span class="chev">›</span></div>' +
+      '<div class="li-badges">' + accBadge(h.account_type) +
+      (h.sell_candidate ? '<span class="badge b-ng">売却候補</span>' : '') +
+      (h.include_in_dividend_calc === false ? '<span class="badge b-warn">配当計算外</span>' : '') +
+      statusBadge("A", a.status) + statusBadge("B", b.status) +
+      (nz(h.valuation_label) ? '<span class="badge b-gold">' + esc(h.valuation_label) + '</span>' : '') + '</div>' +
+      '<div class="li-grid">' +
+      '<div><div class="l">株価</div><div class="v">' + esc(price(h.price)) + '</div></div>' +
+      '<div><div class="l">株数</div><div class="v">' + esc(shares(h.shares)) + '</div></div>' +
+      '<div><div class="l">' + esc(yieldLabel()) + '</div><div class="v">' + esc(holdingYield(h)) + '</div></div>' +
+      '<div><div class="l">評価額</div><div class="v">' + esc(yen(h.market_value)) + '</div></div>' +
+      '<div><div class="l">年間配当</div><div class="v">' + esc(yen(h.annual_dividend)) + '</div></div>' +
+      '</div></div>';
+  });
+  return out;
+}
+
+/* ---------- UNIVERSE ---------- */
+function renderUniverse(){
+  var us = universe(), out = "";
+  if(!us.length) return '<div class="card"><div class="empty">銘柄データがありません</div></div>';
+  out += '<input type="search" id="uq" placeholder="銘柄名・コードで絞り込み" style="margin-bottom:10px">';
+  out += '<p class="small">' + us.length + '銘柄</p>';
+  us.forEach(function(u){
+    u = obj(u);
+    var bt = obj(obj(u.detail).buy_timing);
+    out += '<div class="list-item" data-code="' + esc(u.code) + '" data-from="universe" data-q="' + esc((String(u.name || "") + " " + String(u.code || "")).toLowerCase()) + '">' +
+      '<div class="li-head"><div class="li-name">' + esc(u.name || u.code) + '<span class="li-code">' + esc(u.code) + '</span></div><span class="chev">›</span></div>' +
+      '<div class="li-badges">' + statusBadge("A", obj(u.screen_a).status) + statusBadge("B", obj(u.screen_b).status) +
+      (nz(bt.verdict) ? '<span class="badge b-gold">' + esc(bt.verdict) + '</span>' : '') + '</div>' +
+      '<div class="li-grid">' +
+      '<div><div class="l">株価</div><div class="v">' + esc(price(u.price)) + '</div></div>' +
+      '<div><div class="l">配当利回り</div><div class="v">' + esc(pct(u.dividend_yield, YS)) + '</div></div>' +
+      '<div><div class="l">買い時</div><div class="v">' + esc(isNum(bt.score_total) ? num(bt.score_total, 1) + "点" : "—") + '</div></div>' +
+      '</div></div>';
+  });
+  return out;
+}
+
+/* ---------- DETAIL ---------- */
+function findBy(list, code){ code = String(code); for(var i = 0; i < list.length; i++){ if(list[i] && String(list[i].code) === code) return list[i]; } return null; }
+function screenBlock(title, sc){
+  sc = obj(sc);
+  var checks = arr(sc.checks);
+  var h = '<h3>' + esc(title) + ' ' + statusBadge("", sc.status) + (isNum(sc.score) ? ' <span class="small">スコア ' + esc(num(sc.score, 1)) + '</span>' : '') + '</h3>';
+  if(!checks.length) return h + '<div class="small">チェック項目なし</div>';
+  return h + '<table><tbody>' + checks.map(function(c){
+    c = obj(c);
+    var mk = c.ok === true ? '<span class="mk o">○</span>' : c.ok === false ? '<span class="mk x">×</span>' : '<span class="mk n">―</span>';
+    return '<tr><td style="width:2em">' + mk + '</td><td><div style="font-weight:700">' + esc(c.label || "") + '</div>' + (nz(c.detail) ? '<div class="small">' + esc(c.detail) + '</div>' : '') + '</td></tr>';
+  }).join("") + '</tbody></table>';
+}
+function renderDetail(code){
+  var h = findBy(holdings(), code), u = findBy(universe(), code);
+  if(!h && !u) return '<div class="card"><div class="empty">銘柄が見つかりません</div></div>';
+  var base = h || u, det = obj((h || {}).detail), out = "";
+  var udet = obj((u || {}).detail);
+
+  out += '<div class="card"><div class="li-name" style="font-size:1.2rem">' + esc(base.name || base.code) + '<span class="li-code">' + esc(base.code) + '</span></div>' +
+    '<div class="li-badges">' + (h ? accBadge(h.account_type) : '') + (h && h.sell_candidate ? '<span class="badge b-ng">売却候補</span>' : '') +
+    (h && h.include_in_dividend_calc === false ? '<span class="badge b-warn">配当計算外</span>' : '') +
+    (nz(base.valuation_label) ? '<span class="badge b-gold">' + esc(base.valuation_label) + '</span>' : '') + '</div>' +
+    '<div style="margin-top:12px">' + kvRows([
+      ["市場", nz(base.market) ? base.market : "—"],
+      ["セクター", nz(base.sector) ? base.sector : "—"],
+      ["株価", price(base.price)],
+      ["配当利回り", pct(base.dividend_yield, YS)],
+      ["総合利回り", pct(base.total_yield, YS)],
+      isNum(base.dividend_per_share) ? ["1株配当", price(base.dividend_per_share)] : null,
+      isNum(det.dps_cagr_pct) ? ["増配率（CAGR）", pct(det.dps_cagr_pct)] : null,
+      isNum(base.valuation_score) ? ["割安度スコア", num(base.valuation_score, 1)] : null
+    ]) + '</div></div>';
+
+  if(h){
+    var acq = h.acquisition_cost_jpy;
+    out += '<div class="card"><h2>保有状況</h2>' + kvRows([
+      ["株数", shares(h.shares)],
+      ["取得単価", price(det.avg_cost_jpy)],
+      ["取得額", yen(acq)],
+      ["評価額", yen(h.market_value)],
+      (isNum(acq) && isNum(h.market_value)) ? ["評価損益", signedYen(h.market_value - acq)] : null,
+      ["年間配当", yen(h.annual_dividend)],
+      ["取得利回り（YoC）", pct(h.yield_on_cost_pct)],
+      ["口座区分", nz(h.account_type) ? h.account_type : "未設定"],
+      ["配当月", arr(h.dividend_months).length ? arr(h.dividend_months).join("・") + "月" : "—"],
+      ["配当計算", h.include_in_dividend_calc === false ? "対象外" : "対象"]
+    ]);
+    if(h.sell_candidate && nz(h.sell_reason)) out += '<h3>売却候補の理由</h3><div class="note">' + esc(h.sell_reason) + '</div>';
+    if(nz(det.holding_note)) out += '<h3>保有メモ</h3><div class="note">' + esc(det.holding_note) + '</div>';
+    var al = arr(h.alerts);
+    if(al.length) out += '<h3>アラート</h3>' + al.map(function(a){ return '<div class="alert-item"><span class="badge b-ng">!</span><span>' + esc(alertText(a)) + '</span></div>'; }).join("");
+    out += '</div>';
+  }
+
+  // quality
+  var qd = h ? det : udet;
+  if(isNum(qd.quality_score) || nz(qd.quality_status) || nz(qd.evaluation_status)){
+    out += '<div class="card"><h2>品質スコア</h2>' + kvRows([
+      ["品質スコア", isNum(qd.quality_score) ? num(qd.quality_score, 1) : "—"],
+      ["品質ステータス", nz(qd.quality_status) ? qd.quality_status : "—"],
+      ["評価ステータス", nz(qd.evaluation_status) ? qd.evaluation_status : "—"]
+    ]) + '</div>';
+  }
+
+  // valuation C
+  var vc = obj(qd.valuation_c);
+  if(Object.keys(vc).length){
+    var vr = function(lab, cur, avg, isPct){
+      var f = isPct ? function(v){ return pct(v); } : function(v){ return isNum(v) ? num(v, 2) + "倍" : "—"; };
+      var cls = "";
+      if(isNum(cur) && isNum(avg)) cls = (isPct ? cur > avg : cur < avg) ? "delta-pos" : "";
+      return '<tr><td>' + lab + '</td><td class="r ' + cls + '">' + esc(f(cur)) + '</td><td class="r">' + esc(f(avg)) + '</td></tr>';
+    };
+    out += '<div class="card"><h2>割安度C ' + (nz(vc.status) ? statusBadge("", vc.status) : '') + '</h2>' +
+      '<table><thead><tr><th>指標</th><th class="r">現在</th><th class="r">平均</th></tr></thead><tbody>' +
+      vr("PER", vc.per, vc.per_avg, false) + vr("PBR", vc.pbr, vc.pbr_avg, false) + vr("配当利回り", vc.dividend_yield_pct, vc.yield_avg_pct, true) +
+      '</tbody></table>' + '<div style="margin-top:10px">' + kvRows([["高値からの下落率", pct(vc.drawdown_from_high_pct)]]) + '</div></div>';
+  }
+
+  // buy timing
+  var bt = obj(udet.buy_timing);
+  if(Object.keys(bt).length){
+    var val = obj(bt.valuation), gap = obj(bt.biggest_gap), fields = obj(bt.fields);
+    out += '<div class="card"><h2>買い時スコア ' + (nz(bt.verdict) ? '<span class="badge b-gold">' + esc(bt.verdict) + '</span>' : '') + '</h2>' + kvRows([
+      ["総合スコア", isNum(bt.score_total) ? num(bt.score_total, 1) + "点" : "—"],
+      ["割安度", (nz(val.label) ? val.label : "—") + (isNum(val.total) ? "（" + num(val.total, 1) + "点）" : "")],
+      nz(gap.label) || isNum(gap.gap) ? ["最大の不足項目", (gap.label || "") + (isNum(gap.gap) ? "（あと " + num(gap.gap, 1) + "点）" : "")] : null,
+      isNum(bt.points_to_90) ? ["90点まで", num(bt.points_to_90, 1) + "点"] : null
+    ]);
+    var fk = Object.keys(fields).filter(function(k){ var v = fields[k]; return v == null || typeof v !== "object"; });
+    if(fk.length){
+      out += '<h3>主要項目</h3><table><tbody>' + fk.slice(0, 24).map(function(k){
+        return '<tr><td>' + esc(keyJa(k)) + '</td><td class="r">' + esc(fmtAny(fields[k])) + '</td></tr>';
+      }).join("") + '</tbody></table>';
+    }
+    out += '</div>';
+  }
+
+  // screening
+  out += '<div class="card"><h2>スクリーニング</h2>' + screenBlock("スクリーニングA", base.screen_a) + screenBlock("スクリーニングB", base.screen_b) + '</div>';
+
+  // comments
+  var cs = comments().filter(function(c){ return c && String(c.code) === String(code); });
+  if(cs.length){
+    out += '<div class="card"><h2>コメント</h2>' + cs.map(function(c){
+      return '<div class="row"><div style="font-weight:800">' + esc(c.headline || "") + '</div>' + (nz(c.body) ? '<div class="note" style="margin-top:6px">' + esc(c.body) + '</div>' : '') +
+        (nz(c.generated_at) ? '<div class="small" style="margin-top:4px">' + esc(fmtDate(c.generated_at)) + '</div>' : '') + '</div>';
+    }).join("") + '</div>';
+  }
+  return out;
+}
+
+start();
+})();
+</script>
+</body>
+</html>
