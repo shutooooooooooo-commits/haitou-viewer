@@ -44,6 +44,11 @@ main{max-width:760px; margin:0 auto; padding:14px 12px 24px;}
 .card.tap{cursor:pointer;}
 .card.tap:active{background:var(--sub);}
 h2{font-size:1.05rem; margin:0 0 10px; display:flex; align-items:center; gap:8px;}
+details summary{font-size:1.05rem; font-weight:700; cursor:pointer; list-style:none;}
+details summary::-webkit-details-marker{display:none;}
+details summary::after{content:"＋"; float:right; font-weight:400;}
+details[open ] summary{margin-bottom:10px;}
+details[open ] summary::after{content:"−";}
 h3{font-size:.95rem; margin:16px 0 8px;}
 .small{font-size:.8rem; color:var(--muted);}
 .muted{color:var(--muted);}
@@ -285,6 +290,18 @@ function wipe(){
 }
 
 function start(){
+  var qk = null;
+  try {
+    var m = /[?&]k=([^&#]+)/.exec(location.search || "");
+    if(m) qk = decodeURIComponent(m[1]);
+    if(qk && window.history && history.replaceState){
+      history.replaceState(null, "", location.pathname + (location.hash || ""));
+    }
+  } catch(e){}
+  if(qk){
+    var qkb = normalizeKey(qk);
+    if(qkb){ openWith(qkb, qk); return; }
+  }
   var saved = null;
   try { saved = localStorage.getItem(KEY_LS); } catch(e){}
   if(!saved){ showKeyScreen(""); return; }
@@ -305,10 +322,7 @@ function openWith(keyBytes, keyTextToSave){
   }).catch(function(e){
     wipe();
     if(e instanceof FetchError){ showFetchError(keyBytes, keyTextToSave); }
-    else {
-      try { localStorage.removeItem(KEY_LS); } catch(_){}
-      showDecryptError();
-    }
+    else { showDecryptError(); }
   });
 }
 
@@ -583,7 +597,7 @@ function renderTop(){
 
   // thresholds
   var th = arr(ST().thresholds);
-  out += '<div class="card"><h2>判定基準</h2>';
+  out += '<div class="card"><details><summary>判定基準</summary>';
   if(th.length){
     out += '<table><thead><tr><th>項目</th><th class="r">値</th></tr></thead><tbody>' + th.map(function(t){
       t = obj(t);
@@ -591,7 +605,7 @@ function renderTop(){
     }).join("") + '</tbody></table>';
   } else out += '<div class="empty">基準データがありません</div>';
   if(nz(ST().updated_at) || nz(ST().mode)) out += '<p class="small">' + (nz(ST().mode) ? "モード: " + esc(ST().mode) + " ／ " : "") + "設定更新 " + esc(fmtDate(ST().updated_at)) + '</p>';
-  out += '</div>';
+  out += '</details></div>';
 
   out += '<button class="btn ghost" id="forget">この端末のキーを削除</button>';
   return out;
