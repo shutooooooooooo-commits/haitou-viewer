@@ -6,7 +6,7 @@
 <title>配当株</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#1b2a4a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -163,9 +163,7 @@ select{-webkit-appearance:none; appearance:none; background-image:linear-gradien
 var KEY_LS = "dpwa_key_v1";
 var MODE_LS = "dpwa_yield_mode_v1";
 var DATA_URL = "data.enc.json";
-var REPO_API = "https://api.github.com/repos/shutooooooooooo-commits/haitou-viewer/contents/requests.enc.json";
 var OVERLAY_LS = "dpwa_overlay_v1";
-var PAT_LS = "dpwa_pat_v1";
 var ACCOUNT_OPTIONS = ["", "特定口座", "NISA（成長投資枠）", "NISA（つみたて投資枠）", "旧NISA", "一般口座"];
 
 var root = document.getElementById("root");
@@ -308,6 +306,7 @@ function wipe(){
 }
 
 function start(){
+  try { localStorage.removeItem("dpwa_pat_v1"); } catch(e){}   // 旧バージョンで保存された値の掃除
   var qk = null;
   try {
     var m = /[?&]k=([^&#]+)/.exec(location.search || "");
@@ -339,7 +338,6 @@ function openWith(keyBytes, keyTextToSave){
     applyOverlay();   // D = BASE のコピー＋端末内オーバーレイ
     prepare();
     showMain();
-    if(getPat()) setTimeout(function(){ sendPending(); }, 0);   // 未送信の編集があれば自動で再送（トークン保存済みの場合のみ）
   }).catch(function(e){
     wipe();
     if(e instanceof FetchError){ showFetchError(keyBytes, keyTextToSave); }
@@ -480,10 +478,6 @@ function route(){
       currentFrom = "holdings"; tabOn = "holdings";
       html = renderAdd();
       back.classList.remove("hidden"); ttl.textContent = "保有を追加";
-    } else if(name === "pat"){
-      currentFrom = "top"; tabOn = "top";
-      html = renderPat();
-      back.classList.remove("hidden"); ttl.textContent = "編集用トークン";
     } else {
       if(!/^(top|proposals|holdings|universe)$/.test(name)) name = "top";
       tabOn = name; navDepth = 0;
@@ -500,9 +494,9 @@ function route(){
   currentView = name;
   window.scrollTo(0, !SUBVIEW[name] && scrollPos[name] ? scrollPos[name] : 0);
 }
-var SUBVIEW = {d:1, edit:1, add:1, pat:1};
+var SUBVIEW = {d:1, edit:1, add:1};
 function nav(hash){ navDepth++; location.hash = hash; }
-window.addEventListener("hashchange", function(){ if(navDepth > 0 && !/^#(d\/|edit\/|add|pat)/.test(location.hash)) navDepth = 0; route(); });
+window.addEventListener("hashchange", function(){ if(navDepth > 0 && !/^#(d\/|edit\/|add)/.test(location.hash)) navDepth = 0; route(); });
 
 function bindView(name){
   var view = document.getElementById("view");
@@ -646,7 +640,6 @@ function renderTop(){
   if(nz(ST().updated_at) || nz(ST().mode)) out += '<p class="small">' + (nz(ST().mode) ? "モード: " + esc(ST().mode) + " ／ " : "") + "設定更新 " + esc(fmtDate(ST().updated_at)) + '</p>';
   out += '</details></div>';
 
-  out += '<button class="btn ghost" data-nav="pat">編集用トークンの設定</button>';
   out += '<button class="btn ghost" id="forget">この端末のキーを削除</button>';
   return out;
 }
@@ -1070,9 +1063,8 @@ function recalcPortfolio(pl){
 }
 
 /* ---------- 保有編集: 画面 ---------- */
-var SYNC = {busy:false, err:null, patErr:false};
+var SYNC = {err:null};
 var ADD = {sel:null, direct:false, q:""};
-function getPat(){ try { return localStorage.getItem(PAT_LS) || ""; } catch(e){ return ""; } }
 function setErr(id, msg){ var e = document.getElementById(id); if(e) e.textContent = msg || ""; }
 function inVal(id){ var e = document.getElementById(id); return e ? e.value : ""; }
 
@@ -1080,10 +1072,11 @@ function holdingsEditHeader(){
   ADD = {sel:null, direct:false, q:""};
   var rs = overlayReqs(), unsent = rs.filter(function(r){ return !r.sent; }).length, sent = rs.length - unsent;
   var out = '<button class="btn primary" data-nav="add">＋ 保有を追加</button>';
-  if(SYNC.err) out += '<div class="banner err">' + esc(SYNC.err) + (SYNC.patErr ? '<br><button class="btn sm" data-nav="pat">トークンを設定する</button>' : '') + '</div>';
+  if(SYNC.err) out += '<div class="banner err">' + esc(SYNC.err) + '</div>';
   if(unsent) out += '<div class="banner">未送信の編集が ' + unsent + ' 件あります' +
-    (SYNC.busy ? '（送信中…）' : '<br><button class="btn sm" id="resend">再送する</button>') + '</div>';
-  if(sent) out += '<div class="banner info">編集を送信済みです。エンジンへの反映は夜の同期で行われます。</div>';
+    '<br><button class="btn sm" id="exportreq">ファイルで送る</button>' +
+    '<br><small style="font-weight:400">送ったファイルを Muse のチャットに送ってください。</small></div>';
+  else if(sent) out += '<div class="banner info">編集を送信済みです。<br><button class="btn sm" id="exportreq">ファイルで送る</button></div>';
   return out;
 }
 function accountSelect(id, cur){
@@ -1169,21 +1162,11 @@ function renderAdd(){
     '<div id="alist">' + addCandidates(ADD.q) + '</div>' +
     '<button class="btn ghost" id="a-direct">候補に無い銘柄をコードで直接追加</button>';
 }
-function renderPat(){
-  var has = !!getPat();
-  return '<div class="card"><h2>編集用トークン</h2>' +
-    '<p class="small">編集内容を GitHub に送信するためのトークンです。この端末にだけ保存され、GitHub API への送信にのみ使います。</p>' +
-    '<p class="small">状態: ' + (has ? "保存済み" : "未設定") + '</p>' +
-    '<form id="pf" autocomplete="off"><input id="pin" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="トークンを貼り付け" aria-label="トークン">' +
-    '<div class="err" id="perr"></div><button class="btn primary" type="submit">保存</button></form>' +
-    (has ? '<button class="btn danger" id="pdel">トークンを削除</button>' : '') + '</div>';
-}
 
 function commitReq(req){
   addReq(req);
   applyOverlay();
   go("holdings");
-  setTimeout(function(){ sendPending(); }, 0);
 }
 function bindPicks(view){
   view.querySelectorAll("[data-pick]").forEach(function(el){
@@ -1191,8 +1174,8 @@ function bindPicks(view){
   });
 }
 function bindEdit(name, view){
-  var rs = document.getElementById("resend");
-  if(rs) rs.addEventListener("click", function(){ sendPending(); });
+  var ex = document.getElementById("exportreq");
+  if(ex) ex.addEventListener("click", function(){ exportRequestsFile(); });
 
   if(name === "edit"){
     var ef = document.getElementById("ef");
@@ -1263,29 +1246,9 @@ function bindEdit(name, view){
       }
     });
   }
-
-  if(name === "pat"){
-    document.getElementById("pf").addEventListener("submit", function(ev){
-      ev.preventDefault();
-      var v = inVal("pin").trim();
-      if(!v) return setErr("perr", "トークンを入力してください。");
-      try { localStorage.setItem(PAT_LS, v); } catch(e){ return setErr("perr", "この端末に保存できませんでした。"); }
-      document.getElementById("pin").value = "";
-      SYNC.err = null; SYNC.patErr = false;
-      if(overlayReqs().some(function(r){ return !r.sent; })){ go("holdings"); setTimeout(function(){ sendPending(); }, 0); }
-      else if(navDepth > 0) history.back();
-      else go("top");
-    });
-    var pd = document.getElementById("pdel");
-    if(pd) pd.addEventListener("click", function(){
-      if(!confirm("この端末に保存した編集用トークンを削除しますか？")) return;
-      try { localStorage.removeItem(PAT_LS); } catch(e){}
-      route();
-    });
-  }
 }
 
-/* ---------- 保有編集: 暗号化と送信（GitHub Contents API） ---------- */
+/* ---------- 保有編集: 暗号化とファイル送信 ---------- */
 function bytesToB64(bytes){
   var s = "";
   for(var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
@@ -1302,105 +1265,49 @@ function encryptRequests(reqArray){
     return {v:1, alg:"AES-256-GCM", iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(buf)), updated_at: now};
   });
 }
-function decryptRequests(envelope){
-  var e = envelope;
-  if(!KEYBYTES || !e || e.v !== 1 || e.alg !== "AES-256-GCM" || typeof e.iv !== "string" || typeof e.ct !== "string"){
-    return Promise.reject(new Error("envelope"));
+/* 編集内容を暗号化ファイル（requests.enc.json）として共有シート or ダウンロードで書き出す */
+function exportRequestsFile(){
+  var o = loadOverlay(), rs = o ? o.requests : [];
+  if(!rs.length) return Promise.resolve();
+  var ids = {}, all = rs.map(function(r){
+    ids[r.id] = true;
+    var c = {}; Object.keys(r).forEach(function(k){ if(k !== "sent") c[k] = r[k]; });
+    return c;
+  });
+  var FN = "requests.enc.json";
+  function markSent(){
+    var cur = loadOverlay();
+    if(cur){ cur.requests.forEach(function(r){ if(ids[r.id]) r.sent = true; }); saveOverlay(cur); }
+    SYNC.err = null;
+    refreshHoldingsView();
   }
-  var iv, ct;
-  try { iv = b64ToBytes(e.iv); ct = b64ToBytes(e.ct); } catch(x){ return Promise.reject(new Error("base64")); }
-  return crypto.subtle.importKey("raw", KEYBYTES, {name:"AES-GCM"}, false, ["decrypt"]).then(function(key){
-    return crypto.subtle.decrypt({name:"AES-GCM", iv: iv}, key, ct);
-  }).then(function(buf){
-    var data = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(buf));
-    if(!data || data.kind !== "holding_edit_requests" || !Array.isArray(data.requests)) throw new Error("shape");
-    return data.requests;
-  });
-}
-function SendError(msg, pat){ this.message = msg; this.pat = !!pat; }
-function ghHeaders(pat, json){
-  var h = {"Authorization": "Bearer " + pat, "Accept": "application/vnd.github+json"};
-  if(json) h["Content-Type"] = "application/json";
-  return h;
-}
-var PAT_MSG = "編集用トークンが無効か、権限が不足しています。トークンを設定し直してから再送してください。";
-function ghGet(pat){
-  return fetch(REPO_API, {headers: ghHeaders(pat), cache:"no-store", credentials:"omit"}).then(null, function(){
-    throw new SendError("通信に失敗しました。通信状態を確認して再送してください。");
-  }).then(function(res){
-    if(res.status === 404) return {sha:null, requests:[]};
-    if(res.status === 401 || res.status === 403) throw new SendError(PAT_MSG + "（HTTP " + res.status + "）", true);
-    if(!res.ok) throw new SendError("GitHub からの取得に失敗しました（HTTP " + res.status + "）。再送してください。");
-    return res.json().then(function(j){
-      var env = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(b64ToBytes(String(j.content || "").replace(/\s+/g, ""))));
-      return decryptRequests(env).then(function(reqs){ return {sha: j.sha, requests: reqs}; });
-    }).then(null, function(){
-      throw new SendError("GitHub 上の既存の編集リクエストを復号できなかったため、送信を中止しました（既存ファイルは変更していません）。");
-    });
-  });
-}
-function ghPut(pat, env, sha){
-  var body = {message: "holding edit requests", content: btoa(JSON.stringify(env))};
-  if(sha) body.sha = sha;
-  return fetch(REPO_API, {method:"PUT", headers: ghHeaders(pat, true), body: JSON.stringify(body), cache:"no-store", credentials:"omit"}).then(null, function(){
-    throw new SendError("通信に失敗しました。通信状態を確認して再送してください。");
-  }).then(function(res){
-    if(res.ok) return "ok";
-    if(res.status === 409 || res.status === 422) return "conflict";
-    if(res.status === 401 || res.status === 403) throw new SendError(PAT_MSG + "（HTTP " + res.status + "）", true);
-    throw new SendError("送信に失敗しました（HTTP " + res.status + "）。再送してください。");
+  function download(blob){
+    var url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = FN; a.style.display = "none";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+    markSent();
+  }
+  return encryptRequests(all).then(function(env){
+    var json = JSON.stringify(env), blob = new Blob([json], {type:"application/json"}), file = null;
+    try { file = new File([json], FN, {type:"application/json"}); } catch(e){ file = null; }
+    var canShare = false;
+    try { canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})); } catch(e){ canShare = false; }
+    if(canShare){
+      return navigator.share({files:[file]}).then(markSent, function(e){
+        if(e && e.name === "AbortError") return;   // キャンセル: sent は変更しない
+        download(blob);
+      });
+    }
+    download(blob);
+  }, function(){
+    SYNC.err = "ファイルの作成に失敗しました。";
+    refreshHoldingsView();
   });
 }
 function refreshHoldingsView(){
   if(D && currentView === "holdings" && /^#holdings$/.test(location.hash)){ var y = window.scrollY; route(); window.scrollTo(0, y); }
 }
-var sendAgain = false;
-function sendPending(){
-  var o = loadOverlay();
-  if(!o || !o.requests.some(function(r){ return !r.sent; })) return Promise.resolve();
-  if(SYNC.busy){ sendAgain = true; return Promise.resolve(); }
-  var pat = getPat();
-  if(!pat){
-    SYNC.err = "編集を送信するには、編集用トークンの設定が必要です。"; SYNC.patErr = true;
-    if(!/^#pat$/.test(location.hash)) nav("pat");
-    return Promise.resolve();
-  }
-  SYNC.busy = true; SYNC.err = null; SYNC.patErr = false;
-  refreshHoldingsView();
-  var ids = {}, toSend = o.requests.map(function(r){
-    ids[r.id] = true;
-    var c = {}; Object.keys(r).forEach(function(k){ if(k !== "sent") c[k] = r[k]; });
-    return c;
-  });
-  function attempt(n){
-    return ghGet(pat).then(function(cur){
-      var seen = {}, merged = [];
-      cur.requests.concat(toSend).forEach(function(r){
-        var id = obj(r).id;
-        if(id != null && seen[id]) return;
-        if(id != null) seen[id] = true;
-        merged.push(r);
-      });
-      return encryptRequests(merged).then(function(env){ return ghPut(pat, env, cur.sha); });
-    }).then(function(st){
-      if(st === "ok") return;
-      if(n === 0) return attempt(1);
-      throw new SendError("送信が競合しました。しばらくしてから再送してください。");
-    });
-  }
-  return attempt(0).then(function(){
-    var cur = loadOverlay();
-    if(cur){ cur.requests.forEach(function(r){ if(ids[r.id]) r.sent = true; }); saveOverlay(cur); }
-  }, function(e){
-    SYNC.err = e instanceof SendError ? e.message : "送信に失敗しました。再送してください。";
-    SYNC.patErr = !!(e && e.pat);
-  }).then(function(){
-    SYNC.busy = false;
-    refreshHoldingsView();
-    if(sendAgain){ sendAgain = false; sendPending(); }
-  });
-}
-
 start();
 })();
 </script>
