@@ -411,11 +411,31 @@ function setYieldMode(m){ try { localStorage.setItem(MODE_LS, m); } catch(e){} }
 function holdingYield(h){ return yieldMode() === "yoc" ? pct(h.yield_on_cost_pct) : pct(h.dividend_yield, YS); }
 function yieldLabel(){ return yieldMode() === "yoc" ? "取得利回り" : "現在利回り"; }
 
+// ポートフォリオ集計は「配当金計算対象」の銘柄だけで母集団を統一する。
+// 分子（配当）と分母（評価額・取得金額）で対象が食い違うと利回りが過小表示になるため、
+// ペイロードの portfolio 集計値は使わず、常に holdings から再集計する。
+// YoC は対象銘柄のうち取得コスト判明分のみで集計する（分子・分母とも同じ部分集合）。
+function portfolioAgg(){
+  var a = {mv:0, div:0, cost:0, costDiv:0, coveredMV:0, coveredCount:0, targetCount:0};
+  holdings().forEach(function(h){
+    if(!h.include_in_dividend_calc) return;
+    a.targetCount++;
+    if(isNum(h.market_value)) a.mv += h.market_value;
+    if(isNum(h.annual_dividend)) a.div += h.annual_dividend;
+    if(isNum(h.acquisition_cost_jpy) && h.acquisition_cost_jpy > 0){
+      a.cost += h.acquisition_cost_jpy;
+      a.coveredCount++;
+      if(isNum(h.annual_dividend)) a.costDiv += h.annual_dividend;
+      if(isNum(h.market_value)) a.coveredMV += h.market_value;
+    }
+  });
+  a.yoc = a.cost > 0 ? a.costDiv / a.cost * 100 : null;
+  a.curYield = a.mv > 0 ? a.div / a.mv * 100 : null;
+  a.coverage = a.mv > 0 ? a.coveredMV / a.mv * 100 : null;
+  return a;
+}
 function annualDividendTotal(){
-  var pf = obj(S().portfolio);
-  var cands = ["annual_dividend_jpy","total_annual_dividend_jpy","annual_dividend_total_jpy","annual_dividend"];
-  for(var i = 0; i < cands.length; i++){ if(isNum(pf[cands[i]]) && pf[cands[i]] > 0) return pf[cands[i]]; }
-  return holdings().reduce(function(s, h){ return s + (h.include_in_dividend_calc && isNum(h.annual_dividend) ? h.annual_dividend : 0); }, 0);
+  return portfolioAgg().div;
 }
 function totalMV(){
   var pf = obj(S().portfolio);
@@ -543,9 +563,11 @@ function yieldToggle(){
 /* ---------- TOP ---------- */
 function renderTop(){
   var s = S(), pf = obj(s.portfolio), hs = holdings();
-  var mv = totalMV(), ad = annualDividendTotal();
+  var agg = portfolioAgg();
+  var mv = totalMV(), ad = agg.div;
   var mode = yieldMode();
-  var yv = mode === "yoc" ? pct(pf.yield_on_cost_pct) : (mv > 0 ? pct(ad / mv * 100) : "—");
+  var yocTxt = pct(agg.yoc), curTxt = isNum(agg.curYield) ? pct(agg.curYield) : "—";
+  var yv = mode === "yoc" ? yocTxt : curTxt;
   var out = yieldToggle();
 
   out += '<div class="card"><h2>ポートフォリオ</h2><div class="metrics">' +
@@ -553,13 +575,13 @@ function renderTop(){
     '<div class="metric"><div class="l">年間配当合計</div><div class="v">' + esc(yen(ad)) + '</div></div>' +
     '<div class="metric"><div class="l">' + esc(mode === "yoc" ? "取得利回り（YoC）" : "現在利回り") + '</div><div class="v">' + esc(yv) + '</div></div>' +
     '<div class="metric"><div class="l">保有件数</div><div class="v">' + esc(isNum(pf.holdings_count) ? pf.holdings_count : hs.length) + '件</div></div>' +
-    '<div class="metric"><div class="l">' + esc(mode === "yoc" ? "現在利回り" : "YoC") + '</div><div class="v">' + esc(mode === "yoc" ? (mv > 0 ? pct(ad / mv * 100) : "—") : pct(pf.yield_on_cost_pct)) + '</div></div>' +
+    '<div class="metric"><div class="l">' + esc(mode === "yoc" ? "現在利回り" : "YoC") + '</div><div class="v">' + esc(mode === "yoc" ? curTxt : yocTxt) + '</div></div>' +
     '</div>';
-  if(mode === "yoc" && (isNum(pf.yoc_coverage_pct) || isNum(pf.yoc_covered_count))){
-    out += '<p class="small">YoC 算出対象: ' + esc(isNum(pf.yoc_covered_count) ? pf.yoc_covered_count + "銘柄" : "") +
-      (isNum(pf.yoc_coverage_pct) ? "（評価額カバー率 " + pct(pf.yoc_coverage_pct) + "）" : "") + '</p>';
+  if(mode === "yoc" && agg.coveredCount > 0){
+    out += '<p class="small">YoC 算出対象: ' + esc(agg.coveredCount + "銘柄") +
+      (isNum(agg.coverage) ? "（配当計算対象の評価額カバー率 " + pct(agg.coverage) + "）" : "") + '</p>';
   }
-  if(nz(pf.note_ja)) out += '<p class="small">' + esc(pf.note_ja) + '</p>';
+  out += '<p class="small">評価額合計は全銘柄の合計（資産総額）です。年間配当合計・現在利回り・YoCは、配当金計算対象の銘柄のみで算出しています（現在利回り＝対象銘柄の年間配当合計÷対象銘柄の評価額合計、YoC＝取得コストが判明している対象銘柄の年間配当合計÷取得金額合計）。投資信託は配当金計算対象外のため、配当・利回りの算出には含まれません。</p>';
   out += '<p class="small">データ更新 ' + esc(fmtDate(s.updated_at)) + ' ／ 配信 ' + esc(fmtDate(META && META.updated_at)) + '</p></div>';
 
   // monthly bars
@@ -579,11 +601,12 @@ function renderTop(){
   // accounts
   var acc = {}, order = [];
   hs.forEach(function(h){
+    if(!h.include_in_dividend_calc) return;   // トップの集計と母集団を統一（対象外・投信は含めない）
     var k = nz(h.account_type) ? String(h.account_type) : "未設定";
     if(!acc[k]){ acc[k] = {mv:0, ad:0, n:0}; order.push(k); }
     acc[k].n++;
     if(isNum(h.market_value)) acc[k].mv += h.market_value;
-    if(h.include_in_dividend_calc && isNum(h.annual_dividend)) acc[k].ad += h.annual_dividend;
+    if(isNum(h.annual_dividend)) acc[k].ad += h.annual_dividend;
   });
   if(order.length){
     order.sort(function(a, b){ return acc[b].mv - acc[a].mv; });
@@ -1043,12 +1066,17 @@ function applyReq(pl, r){
 function recalcPortfolio(pl){
   var hs = pl.holdings.filter(function(h){ return h && typeof h === "object"; });
   var pf = pl.portfolio = obj(pl.portfolio);
-  var total = 0, cost = 0, ad = 0, n = 0, cmv = 0;
+  // YoC 系は portfolioAgg と同じく「配当金計算対象」の銘柄だけで集計する
+  // （分母の取得金額に対象外銘柄が混ざると YoC が過小になるため）。
+  // total_market_value_jpy だけは保有画面の表示用に全銘柄合計のまま維持する。
+  var total = 0, tmv = 0, cost = 0, ad = 0, n = 0, cmv = 0;
   hs.forEach(function(h){
     if(isNum(h.market_value)) total += h.market_value;
+    if(!h.include_in_dividend_calc) return;
+    if(isNum(h.market_value)) tmv += h.market_value;
     if(isNum(h.acquisition_cost_jpy) && h.acquisition_cost_jpy > 0){
       n++; cost += h.acquisition_cost_jpy;
-      if(h.include_in_dividend_calc !== false && isNum(h.annual_dividend)) ad += h.annual_dividend;
+      if(isNum(h.annual_dividend)) ad += h.annual_dividend;
       if(isNum(h.market_value)) cmv += h.market_value;
     }
   });
@@ -1059,7 +1087,7 @@ function recalcPortfolio(pl){
   pf.yield_on_cost_pct = cost > 0 ? ad / cost * 100 : null;
   pf.yoc_covered_count = n;
   pf.yoc_covered_market_value_jpy = cmv;
-  pf.yoc_coverage_pct = total > 0 ? cmv / total * 100 : null;
+  pf.yoc_coverage_pct = tmv > 0 ? cmv / tmv * 100 : null;
 }
 
 /* ---------- 保有編集: 画面 ---------- */
