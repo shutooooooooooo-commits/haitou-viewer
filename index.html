@@ -560,6 +560,83 @@ function yieldToggle(){
     '<button data-mode="yoc" class="' + (m === "yoc" ? "on" : "") + '">取得利回り（YoC）</button></div>';
 }
 
+
+/* ---------- 優待・業種・カレンダー ---------- */
+function benefitTotal(){
+  return holdings().reduce(function(t,h){ return t + (isNum(h.benefit_annual_value) ? h.benefit_annual_value : 0); }, 0);
+}
+function sectorAgg(){
+  var m = {}, tv = 0, td = 0;
+  holdings().forEach(function(h){
+    if(!isNum(h.market_value)) return;
+    var k = nz(h.sector) ? String(h.sector) : "その他";
+    if(!m[k]) m[k] = {sector:k, value:0, div:0};
+    m[k].value += h.market_value; m[k].div += isNum(h.annual_dividend) ? h.annual_dividend : 0;
+    tv += h.market_value; td += isNum(h.annual_dividend) ? h.annual_dividend : 0;
+  });
+  return Object.keys(m).map(function(k){ var x = m[k];
+    x.valuePct = tv ? x.value/tv*100 : 0; x.divPct = td ? x.div/td*100 : 0; return x; })
+    .sort(function(a,b){ return b.value - a.value; });
+}
+function calendarInfo(now){
+  now = now || new Date();
+  var cur = now.getMonth()+1, next = cur % 12 + 1, payCur = 0, payNext = 0, rights = [];
+  holdings().forEach(function(h){
+    if(!h.include_in_dividend_calc) return;
+    var ms = arr(h.dividend_months).filter(function(m){ return isNum(m) && m >= 1 && m <= 12; });
+    if(ms.length && isNum(h.annual_dividend)){
+      if(ms.indexOf(cur) >= 0) payCur += h.annual_dividend / ms.length;
+      if(ms.indexOf(next) >= 0) payNext += h.annual_dividend / ms.length;
+    }
+    var rm = (h.yutai && arr(h.yutai.months).length) ? arr(h.yutai.months)
+      : ms.map(function(m){ return ((m + 8) % 12) + 1; }); // 支払月の約3か月前＝権利確定月（推定）
+    rm.forEach(function(m){ if(m === cur || m === next)
+      rights.push({code:h.code, name:h.name || h.code, month:m, yutai:!!(h.yutai && arr(h.yutai.months).length)}); });
+  });
+  return {curMonth:cur, nextMonth:next, payCur:payCur, payNext:payNext, rights:rights};
+}
+function calendarCard(){
+  var c = calendarInfo();
+  var rights = c.rights.length ? c.rights.map(function(r){
+    return '<div class="row" data-code="' + esc(r.code) + '" data-from="holdings" style="cursor:pointer">' +
+      r.month + '月末：<b>' + esc(r.name) + '</b><span class="small">' +
+      (r.yutai ? '（優待の権利確定）' : '（配当の権利確定・推定）') + '</span></div>';
+  }).join("") : '<div class="small">今月・来月に権利確定を迎える保有はありません。</div>';
+  return '<div class="card"><h2>配当カレンダー</h2><div class="metrics">' +
+    '<div class="metric"><div class="l">今月（' + c.curMonth + '月）入る配当の目安</div><div class="v">' + esc(yen(c.payCur)) + '</div></div>' +
+    '<div class="metric"><div class="l">来月（' + c.nextMonth + '月）入る配当の目安</div><div class="v">' + esc(yen(c.payNext)) + '</div></div></div>' +
+    '<h3>権利確定が近い銘柄</h3>' + rights +
+    '<p class="small">支払月は配当月データ、権利確定月は支払月の約3か月前からの推定です（優待は登録データの権利確定月）。</p></div>';
+}
+function sectorCard(){
+  var agg = sectorAgg(); if(!agg.length) return "";
+  var warn = agg.filter(function(x){ return x.valuePct > 40; });
+  var bars = agg.slice(0, 8).map(function(x){
+    return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>' + esc(x.sector) +
+      '</span><b>' + pct(x.valuePct) + '</b></div>' +
+      '<div style="height:12px;background:var(--sub);border-radius:6px;overflow:hidden"><div style="height:100%;width:' +
+      Math.min(100, x.valuePct).toFixed(1) + '%;background:' + (x.valuePct > 40 ? 'var(--ng,#c62828)' : 'var(--bar,#2b3f6b)') + '"></div></div>' +
+      '<div class="small">評価額 ' + esc(yen(x.value)) + '／配当の' + pct(x.divPct) + '</div></div>';
+  }).join("");
+  return '<div class="card"><h2>業種の偏り</h2>' + bars +
+    (warn.length ? '<div class="note">⚠ ' + esc(warn.map(function(x){ return x.sector; }).join("・")) +
+      'が資産の40%を超えています。その業種が不調になると全体への影響が大きくなります。</div>'
+      : '<p class="small">1つの業種が40%を超える偏りはありません。</p>') + '</div>';
+}
+function yutaiCard(base, h){
+  var y = obj(base.yutai); if(!Object.keys(y).length) return "";
+  var rows = [
+    ["優待内容", nz(y.content) ? y.content : "—"],
+    ["必要株数", isNum(y.min_shares) ? shares(y.min_shares) + "以上" : "—"],
+    ["権利確定月", arr(y.months).length ? arr(y.months).join("・") + "月" : "—"],
+    h && isNum(h.benefit_annual_value) ? ["年間換算額（保有分）", yen(h.benefit_annual_value)] :
+      isNum(y.annual_value) ? ["年間換算額（最低株数）", yen(y.annual_value)] : null,
+    nz(y.note) ? ["注記", y.note] : null
+  ];
+  return '<div class="card"><h2>株主優待</h2>' + kvRows(rows) +
+    '<p class="small">換算額は目安です。制度変更・条件（継続保有など）は会社の発表で確認してください。</p></div>';
+}
+
 /* ---------- TOP ---------- */
 function renderTop(){
   var s = S(), pf = obj(s.portfolio), hs = holdings();
@@ -576,6 +653,9 @@ function renderTop(){
     '<div class="metric"><div class="l">' + esc(mode === "yoc" ? "取得利回り（YoC）" : "現在利回り") + '</div><div class="v">' + esc(yv) + '</div></div>' +
     '<div class="metric"><div class="l">保有件数</div><div class="v">' + esc(isNum(pf.holdings_count) ? pf.holdings_count : hs.length) + '件</div></div>' +
     '<div class="metric"><div class="l">' + esc(mode === "yoc" ? "現在利回り" : "YoC") + '</div><div class="v">' + esc(mode === "yoc" ? curTxt : yocTxt) + '</div></div>' +
+    '<div class="metric"><div class="l">優待の年間換算額</div><div class="v">' + esc(yen(benefitTotal())) + '</div></div>' +
+    '<div class="metric"><div class="l">実質利回り（配当＋優待）</div><div class="v">' +
+      esc(agg.mv > 0 ? pct((agg.div + benefitTotal()) / agg.mv * 100) : "—") + '</div></div>' +
     '</div>';
   if(mode === "yoc" && agg.coveredCount > 0){
     out += '<p class="small">YoC 算出対象: ' + esc(agg.coveredCount + "銘柄") +
@@ -597,6 +677,9 @@ function renderTop(){
     var hgt = mx > 0 ? Math.max(v > 0 ? 2 : 0, v / mx * 100) : 0;
     return '<div class="mcol' + (i === nowM ? " now" : "") + '"><div class="val">' + esc(compactYen(v)) + '</div><div class="bar" style="height:' + hgt.toFixed(1) + '%"></div><div class="m">' + (i + 1) + '月</div></div>';
   }).join("") + '</div><p class="small">支払月ごとに年間配当を等分した目安（配当計算対象の銘柄のみ）。</p></div>';
+
+  out += calendarCard();
+  out += sectorCard();
 
   // accounts
   var acc = {}, order = [];
@@ -799,6 +882,7 @@ function renderHoldings(){
       '<div><div class="l">' + esc(yieldLabel()) + '</div><div class="v">' + esc(holdingYield(h)) + '</div></div>' +
       '<div><div class="l">評価額</div><div class="v">' + esc(yen(h.market_value)) + '</div></div>' +
       '<div><div class="l">年間配当</div><div class="v">' + esc(yen(h.annual_dividend)) + '</div></div>' +
+      '<div><div class="l">優待（年間換算）</div><div class="v">' + esc(isNum(h.benefit_annual_value) && h.benefit_annual_value ? yen(h.benefit_annual_value) : "—") + '</div></div>' +
       '</div></div>';
   });
   return out;
@@ -881,6 +965,8 @@ function renderDetail(code){
     if(al.length) out += '<h3>アラート</h3>' + al.map(function(a){ return '<div class="alert-item"><span class="badge b-ng">!</span><span>' + esc(alertText(a)) + '</span></div>'; }).join("");
     out += '</div>';
   }
+
+  out += yutaiCard(base, h);
 
   // quality
   var qd = h ? det : udet;
