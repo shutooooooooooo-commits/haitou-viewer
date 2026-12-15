@@ -838,6 +838,27 @@ function renderProposals(){
     out += c;
   });
 
+  var ranking = obj(p.buy_ranking), rankItems = arr(ranking.items);
+  if(rankItems.length){
+    out += '<div class="card"><h2>新規買い おすすめランキング</h2>' +
+      '<p class="small">全上場を総合スコア（品質・利回り・割安度・チェック・情勢）で順位付け。' +
+      esc(ranking.gate_ja || "") + '</p>' +
+      rankItems.map(function(b){
+        b = obj(b);
+        var badge = b.buyable ? '<span class="badge b-ok">買い可</span>'
+                              : '<span class="badge b-warn">見送り</span>';
+        var reasons = arr(b.skip_reasons).join("／");
+        return '<div class="row"><div style="font-weight:800">' + esc(b.rank) + '位 ' + esc(b.name || b.code) +
+          '<span class="li-code">' + esc(b.code || "") + '</span> ' + badge +
+          '<span style="float:right" class="score">' + esc(num(b.score, 1)) + '<span class="small"> 点</span></span></div>' +
+          '<div class="small">' + esc(price(b.price)) + ' ・ 利回り ' + esc(pct(b.dividend_yield, YS)) +
+          ' ・ 品質 ' + esc(num(b.quality_score, 1)) + ' ・ 割安度 ' + esc(num(b.valuation_score, 1)) +
+          (isNum(b.situation_score) ? ' ・ 情勢 ' + esc(num(b.situation_score, 1)) : '') +
+          ' ・ 100株 ' + esc(yen(b.lot_cost_jpy)) + '</div>' +
+          (!b.buyable && reasons ? '<div class="note" style="margin-top:4px">見送り理由：' + esc(reasons) + '</div>' : '') +
+          '</div>';
+      }).join("") + '</div>';
+  }
   var br = arr(p.buy_recommendations);
   if(br.length){
     out += '<div class="card"><h2>買い推奨</h2>' + br.map(function(b){
