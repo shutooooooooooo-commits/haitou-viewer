@@ -838,12 +838,15 @@ function renderProposals(){
     out += c;
   });
 
-  var ranking = obj(p.buy_ranking), rankItems = arr(ranking.items);
+  var ranking = obj(p.buy_ranking), rankItems = arr(ranking.items).slice().sort(function(a,b){
+    a = obj(a); b = obj(b);
+    return ((b.buyable?1:0) - (a.buyable?1:0)) || ((isNum(b.score)?b.score:0) - (isNum(a.score)?a.score:0));
+  });
   if(rankItems.length){
     out += '<div class="card"><h2>買い時ランキング</h2>' +
       '<p class="small">今買う理由の強さで順位付け。買い時スコア＝割安度30・予想利回り25・株価位置（52週高値からの下落）15・情勢15・会社の質15。割高（割安度40未満）と質80点未満は総合上限69点。利回りは会社の予想配当ベース（記念・特別配当を含む実績では水増ししない）。' +
       esc(ranking.gate_ja || "") + '</p>' +
-      rankItems.map(function(b){
+      rankItems.map(function(b, rankIdx){
         b = obj(b);
         var badge = b.buyable ? '<span class="badge b-ok">買い可</span>'
                               : '<span class="badge b-warn">見送り</span>';
@@ -853,7 +856,7 @@ function renderProposals(){
         var bd = obj(b.score_breakdown);
         var bdHtml = isNum(bd.position) ? '<div class="small">内訳：割安 ' + esc(num(bd.valuation,1)) + '／利回り ' + esc(num(bd.yield,1)) + '／株価位置 ' + esc(num(bd.position,1)) + '／情勢 ' + esc(num(bd.situation,1)) + '／質 ' + esc(num(bd.quality,1)) + (isNum(bd.penalty) && bd.penalty ? '／減点 ' + esc(num(bd.penalty,1)) : '') + '</div>' : '';
         var dispScore = capped ? 69 : b.score;
-        return '<div class="row"><div style="font-weight:800">' + esc(b.rank) + '位 ' + esc(b.name || b.code) +
+        return '<div class="row"><div style="font-weight:800">' + esc(rankIdx + 1) + '位 ' + esc(b.name || b.code) +
           '<span class="li-code">' + esc(b.code || "") + '</span> ' + badge +
           '<span style="float:right" class="score">' + esc(num(dispScore, 1)) + '<span class="small"> 点</span></span></div>' +
           '<div class="small">' + esc(price(b.price)) + ' ・ ' + (b.yield_basis === "forecast" ? '予想利回り ' : '実績利回り（予想未取得）') + esc(pct(b.dividend_yield, YS)) + (isNum(b.forecast_dps) ? '（予想配当' + esc(num(b.forecast_dps, 0)) + '円）' : '') +
