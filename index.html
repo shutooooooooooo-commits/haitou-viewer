@@ -841,7 +841,7 @@ function renderProposals(){
   var ranking = obj(p.buy_ranking), rankItems = arr(ranking.items);
   if(rankItems.length){
     out += '<div class="card"><h2>新規買い おすすめランキング</h2>' +
-      '<p class="small">全上場を総合スコア（品質・予想利回り・割安度・チェック・情勢）で順位付け。利回りは会社の予想配当ベース（記念・特別配当を含む実績では水増ししない）。' +
+      '<p class="small">全上場を総合スコア（会社の質・予想利回り・割安度・チェック・情勢）で順位付け。品質は会社の質の点数で、買い時の点数ではありません。割高（割安度40未満）は総合スコア上限69点です。利回りは会社の予想配当ベース（記念・特別配当を含む実績では水増ししない）。' +
       esc(ranking.gate_ja || "") + '</p>' +
       rankItems.map(function(b){
         b = obj(b);
@@ -849,13 +849,16 @@ function renderProposals(){
                               : '<span class="badge b-warn">見送り</span>';
         var reasons = arr(b.skip_reasons).join("／");
         var warns = arr(b.warnings).join("／");
+        var capped = isNum(b.valuation_score) && b.valuation_score < 40 && isNum(b.score) && b.score > 69;
+        var dispScore = capped ? 69 : b.score;
         return '<div class="row"><div style="font-weight:800">' + esc(b.rank) + '位 ' + esc(b.name || b.code) +
           '<span class="li-code">' + esc(b.code || "") + '</span> ' + badge +
-          '<span style="float:right" class="score">' + esc(num(b.score, 1)) + '<span class="small"> 点</span></span></div>' +
+          '<span style="float:right" class="score">' + esc(num(dispScore, 1)) + '<span class="small"> 点</span></span></div>' +
           '<div class="small">' + esc(price(b.price)) + ' ・ ' + (b.yield_basis === "forecast" ? '予想利回り ' : '実績利回り（予想未取得）') + esc(pct(b.dividend_yield, YS)) + (isNum(b.forecast_dps) ? '（予想配当' + esc(num(b.forecast_dps, 0)) + '円）' : '') +
-          ' ・ 品質 ' + esc(num(b.quality_score, 1)) + ' ・ 割安度 ' + esc(num(b.valuation_score, 1)) +
+          ' ・ 会社の質 ' + esc(num(b.quality_score, 1)) + ' ・ 割安度 ' + esc(num(b.valuation_score, 1)) +
           (isNum(b.situation_score) ? ' ・ 情勢 ' + esc(num(b.situation_score, 1)) : '') +
           ' ・ 売買代金 ' + esc(b.liquidity_ja || "未確認") + ' ・ 100株 ' + esc(yen(b.lot_cost_jpy)) + '</div>' +
+          (capped ? '<div class="note" style="margin-top:4px">割高のため総合スコアは' + esc(num(b.score,1)) + '点から69点に上限を適用</div>' : '') +
           (warns ? '<div class="note" style="margin-top:4px">注意：' + esc(warns) + '</div>' : '') +
           (!b.buyable && reasons ? '<div class="note" style="margin-top:4px">見送り理由：' + esc(reasons) + '</div>' : '') +
           '</div>';
@@ -923,11 +926,11 @@ function renderUniverse(){
     out += '<div class="list-item" data-code="' + esc(u.code) + '" data-from="universe" data-q="' + esc((String(u.name || "") + " " + String(u.code || "")).toLowerCase()) + '">' +
       '<div class="li-head"><div class="li-name">' + esc(u.name || u.code) + '<span class="li-code">' + esc(u.code) + '</span></div><span class="chev">›</span></div>' +
       '<div class="li-badges">' + statusBadge("A", obj(u.screen_a).status) + statusBadge("B", obj(u.screen_b).status) +
-      (nz(bt.verdict) ? '<span class="badge b-gold">' + esc(bt.verdict) + '</span>' : '') + '</div>' +
+      (nz(bt.verdict) ? '<span class="badge b-gold">' + esc({buy:"買い候補",candidateHard:"候補（割高で保留）",candidateSoft:"候補（やや割高）",close:"あと少し",pass:"見送り",out:"対象外",nr:"判定不可"}[bt.verdict] || bt.verdict) + '</span>' : '') + '</div>' +
       '<div class="li-grid">' +
       '<div><div class="l">株価</div><div class="v">' + esc(price(u.price)) + '</div></div>' +
       '<div><div class="l">配当利回り</div><div class="v">' + esc(pct(u.dividend_yield, YS)) + '</div></div>' +
-      '<div><div class="l">買い時</div><div class="v">' + esc(isNum(bt.score_total) ? num(bt.score_total, 1) + "点" : "—") + '</div></div>' +
+      '<div><div class="l">会社の質</div><div class="v">' + esc(isNum(bt.score_total) ? num(bt.score_total, 1) + "点" : "—") + '</div></div>' +
       '</div></div>';
   });
   return out;
@@ -994,8 +997,8 @@ function renderDetail(code){
   // quality
   var qd = h ? det : udet;
   if(isNum(qd.quality_score) || nz(qd.quality_status) || nz(qd.evaluation_status)){
-    out += '<div class="card"><h2>品質スコア</h2>' + kvRows([
-      ["品質スコア", isNum(qd.quality_score) ? num(qd.quality_score, 1) : "—"],
+    out += '<div class="card"><h2>会社の質（品質スコア）</h2>' + kvRows([
+      ["会社の質", isNum(qd.quality_score) ? num(qd.quality_score, 1) : "—"],
       ["品質ステータス", nz(qd.quality_status) ? qd.quality_status : "—"],
       ["評価ステータス", nz(qd.evaluation_status) ? qd.evaluation_status : "—"]
     ]) + '</div>';
@@ -1020,9 +1023,12 @@ function renderDetail(code){
   var bt = obj(udet.buy_timing);
   if(Object.keys(bt).length){
     var val = obj(bt.valuation), gap = obj(bt.biggest_gap), fields = obj(bt.fields);
-    out += '<div class="card"><h2>買い時スコア ' + (nz(bt.verdict) ? '<span class="badge b-gold">' + esc(bt.verdict) + '</span>' : '') + '</h2>' + kvRows([
-      ["総合スコア", isNum(bt.score_total) ? num(bt.score_total, 1) + "点" : "—"],
-      ["割安度", (nz(val.label) ? val.label : "—") + (isNum(val.total) ? "（" + num(val.total, 1) + "点）" : "")],
+    var verdictJa = {buy:"買い候補", candidateHard:"候補（割高で保留）", candidateSoft:"候補（やや割高）", close:"あと少し", pass:"見送り", out:"対象外", nr:"判定不可"}[bt.verdict] || bt.verdict;
+    var overvalued = val.label === "割高" || val.label === "やや割高";
+    out += '<div class="card"><h2>会社の質スコア ' + (nz(bt.verdict) ? '<span class="badge b-gold">' + esc(verdictJa) + '</span>' : '') + '</h2>' +
+      '<p class="small">配当実績・成長・持続性・財務・株主還元で見た「会社の質」の点数です。株価が割安かどうか（買い時）は下の割安度が別軸で、質が高くても割高なら買い時ではありません。</p>' + kvRows([
+      ["会社の質", isNum(bt.score_total) ? num(bt.score_total, 1) + "点" : "—"],
+      ["割安度（買い時の軸）", (nz(val.label) ? val.label : "—") + (isNum(val.total) ? "（" + num(val.total, 1) + "点）" : "") + (overvalued ? "／割高のため今は買い時ではない" : "")],
       nz(gap.label) || isNum(gap.gap) ? ["最大の不足項目", (gap.label || "") + (isNum(gap.gap) ? "（あと " + num(gap.gap, 1) + "点）" : "")] : null,
       isNum(bt.points_to_90) ? ["90点まで", num(bt.points_to_90, 1) + "点"] : null
     ]);
