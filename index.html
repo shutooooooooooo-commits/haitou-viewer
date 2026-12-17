@@ -78,6 +78,9 @@ input[type=password],input[type=search],input[type=number],input[type=text],sele
 .badge{display:inline-block; font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--graybg); color:var(--gray); white-space:nowrap; vertical-align:middle; line-height:1.6;}
 .b-ok{background:var(--okbg); color:var(--ok);} .b-ng{background:var(--ngbg); color:var(--ng);} .b-warn{background:var(--warnbg); color:var(--warn);}
 .b-gold{background:var(--accent-soft); color:var(--warn);}
+.v-strong{background:#1c6b34; color:#fff;} .v-buy{background:var(--okbg); color:var(--ok);}
+.v-watch{background:var(--warnbg); color:var(--warn);} .v-sell{background:var(--ngbg); color:var(--ng);}
+.v-weak{background:#a11; color:#fff;}
 .acc0{background:#e3ecfb; color:#2552a3;} .acc1{background:#e4f5ef; color:#1f7a57;} .acc2{background:#f6e9fb; color:#7b3a99;}
 .acc3{background:#fdeee3; color:#a4521c;} .acc4{background:#e9f4fb; color:#1f6d8f;} .acc5{background:#f3f0e4; color:#6b5d1f;}
 @media (prefers-color-scheme: dark){
@@ -767,6 +770,29 @@ function sellSummary(p){
   return {name: s.name || s.code || (sells[0] && (sells[0].name || sells[0].code)) || "—", multi:false};
 }
 
+function verdictFor(score){
+  if(!isNum(score)) return "";
+  if(score>=75) return "強気買い"; if(score>=65) return "買い推奨";
+  if(score>=50) return "監視"; if(score>=35) return "売り推奨"; return "弱気売り";
+}
+function verdictBadge(v){
+  if(!v) return "";
+  var cls={"強気買い":"v-strong","買い推奨":"v-buy","監視":"v-watch","売り推奨":"v-sell","弱気売り":"v-weak"}[v]||"b-warn";
+  return '<span class="badge '+cls+'">'+esc(v)+'</span>';
+}
+function recEntryFor(code){
+  var ranking=obj(P().buy_ranking), held=obj(ranking.held_items);
+  if(held[code]) return obj(held[code]);
+  var items=arr(ranking.items);
+  for(var i=0;i<items.length;i++){ if(String(obj(items[i]).code)===String(code)) return obj(items[i]); }
+  return null;
+}
+function recBadgeHtml(code){
+  var r=recEntryFor(code);
+  if(!r || !isNum(r.score)) return "";
+  return verdictBadge(r.verdict || verdictFor(r.score)) +
+    '<span class="badge">買い推奨得点 '+esc(num(r.score,1))+'点</span>';
+}
 /* ---------- PROPOSALS ---------- */
 var BUY_KNOWN = {code:1, name:1, price:1, dividend_yield:1, total_yield:1};
 function renderProposals(){
@@ -840,22 +866,21 @@ function renderProposals(){
 
   var ranking = obj(p.buy_ranking), rankItems = arr(ranking.items).slice().sort(function(a,b){
     a = obj(a); b = obj(b);
-    return ((b.buyable?1:0) - (a.buyable?1:0)) || ((isNum(b.score)?b.score:0) - (isNum(a.score)?a.score:0));
+    return (isNum(b.score)?b.score:0) - (isNum(a.score)?a.score:0);
   });
   if(rankItems.length){
-    out += '<div class="card"><h2>買い時ランキング</h2>' +
-      '<p class="small">今買う理由の強さで順位付け。買い時スコア＝割安度30・予想利回り25・株価位置（52週高値からの下落）15・情勢15・会社の質15。割高（割安度40未満）と質80点未満は総合上限69点。利回りは会社の予想配当ベース（記念・特別配当を含む実績では水増ししない）。' +
+    out += '<div class="card"><h2>買い推奨ランキング</h2>' +
+      '<p class="small">買い推奨得点の高い順です。判定：75点以上=強気買い／65点以上=買い推奨／50点以上=監視／35点以上=売り推奨／35点未満=弱気売り。利回りは会社の予想配当ベース（記念・特別配当を含む実績では水増ししない）。' +
       esc(ranking.gate_ja || "") + '</p>' +
       rankItems.map(function(b, rankIdx){
         b = obj(b);
-        var badge = b.buyable ? '<span class="badge b-ok">買い可</span>'
-                              : '<span class="badge b-warn">見送り</span>';
+        var badge = verdictBadge(b.verdict || verdictFor(b.score)) + (b.buyable ? '<span class="badge b-ok">買い可</span>'
+                              : '<span class="badge b-warn">見送り</span>');
         var reasons = arr(b.skip_reasons).join("／");
         var warns = arr(b.warnings).join("／");
-        var capped = isNum(b.score) && b.score > 69 && ((isNum(b.valuation_score) && b.valuation_score < 40) || (isNum(b.quality_score) && b.quality_score < 80));
         var bd = obj(b.score_breakdown);
         var bdHtml = isNum(bd.position) ? '<div class="small">内訳：割安 ' + esc(num(bd.valuation,1)) + '／利回り ' + esc(num(bd.yield,1)) + '／株価位置 ' + esc(num(bd.position,1)) + '／情勢 ' + esc(num(bd.situation,1)) + '／質 ' + esc(num(bd.quality,1)) + (isNum(bd.penalty) && bd.penalty ? '／減点 ' + esc(num(bd.penalty,1)) : '') + '</div>' : '';
-        var dispScore = capped ? 69 : b.score;
+        var dispScore = b.score;
         return '<div class="row"><div style="font-weight:800">' + esc(rankIdx + 1) + '位 ' + esc(b.name || b.code) +
           '<span class="li-code">' + esc(b.code || "") + '</span> ' + badge +
           '<span style="float:right" class="score">' + esc(num(dispScore, 1)) + '<span class="small"> 点</span></span></div>' +
@@ -864,7 +889,7 @@ function renderProposals(){
           (isNum(b.situation_score) ? ' ・ 情勢 ' + esc(num(b.situation_score, 1)) : '') +
           ' ・ 売買代金 ' + esc(b.liquidity_ja || "未確認") + ' ・ 100株 ' + esc(yen(b.lot_cost_jpy)) + '</div>' +
           bdHtml +
-          (capped ? '<div class="note" style="margin-top:4px">' + esc(b.score_cap_reason || '割高') + 'のため総合スコアは' + esc(num(b.score_capped_from || b.score,1)) + '点から69点に上限を適用</div>' : '') +
+          (isNum(b.base_score) ? '<div class="small">基礎点 ' + esc(num(b.base_score,1)) + '点' + (isNum(b.gate_bonus) && b.gate_bonus ? '／全ゲート通過 +' + esc(num(b.gate_bonus,1)) + '点' : '') + (arr(b.gate_deductions).length ? '／ゲート減点：' + esc(arr(b.gate_deductions).map(function(d){ d=obj(d); return d.label + ' ' + num(d.points,1) + '点'; }).join("、")) : '') + '</div>' : '') +
           (warns ? '<div class="note" style="margin-top:4px">注意：' + esc(warns) + '</div>' : '') +
           (!b.buyable && reasons ? '<div class="note" style="margin-top:4px">見送り理由：' + esc(reasons) + '</div>' : '') +
           '</div>';
@@ -903,7 +928,7 @@ function renderHoldings(){
     var a = obj(h.screen_a), b = obj(h.screen_b);
     out += '<div class="list-item" data-code="' + esc(h.code) + '" data-from="holdings">' +
       '<div class="li-head"><div class="li-name">' + esc(h.name || h.code) + '<span class="li-code">' + esc(h.code) + '</span></div><span class="chev">›</span></div>' +
-      '<div class="li-badges">' + accBadge(h.account_type) +
+      '<div class="li-badges">' + accBadge(h.account_type) + recBadgeHtml(h.code) +
       (h.sell_candidate ? '<span class="badge b-ng">売却候補</span>' : '') +
       (h.include_in_dividend_calc === false ? '<span class="badge b-warn">配当計算外</span>' : '') +
       statusBadge("A", a.status) + statusBadge("B", b.status) +
@@ -962,7 +987,7 @@ function renderDetail(code){
   var udet = obj((u || {}).detail);
 
   out += '<div class="card"><div class="li-name" style="font-size:1.2rem">' + esc(base.name || base.code) + '<span class="li-code">' + esc(base.code) + '</span></div>' +
-    '<div class="li-badges">' + (h ? accBadge(h.account_type) : '') + (h && h.sell_candidate ? '<span class="badge b-ng">売却候補</span>' : '') +
+    '<div class="li-badges">' + (h ? accBadge(h.account_type) : '') + recBadgeHtml(base.code) + (h && h.sell_candidate ? '<span class="badge b-ng">売却候補</span>' : '') +
     (h && h.include_in_dividend_calc === false ? '<span class="badge b-warn">配当計算外</span>' : '') +
     (nz(base.valuation_label) ? '<span class="badge b-gold">' + esc(base.valuation_label) + '</span>' : '') + '</div>' +
     '<div style="margin-top:12px">' + kvRows([
