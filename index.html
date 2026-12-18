@@ -709,7 +709,7 @@ function renderTop(){
     out += '<div class="card tap" data-goto="proposals"><h2>最新の入れ替え提案 <span class="chev" style="margin-left:auto">›</span></h2>' +
       '<div class="swap"><div class="side sell"><div class="tag">売り</div><div class="nm">' + esc(sl.name) + '</div></div><div class="arrow">→</div>' +
       '<div class="side buy"><div class="tag">買い</div><div class="nm">' + esc(textOf(obj(p0.buy), ["name","code"]) || "—") + '</div></div></div>' +
-      '<div class="kv" style="margin-top:10px"><span>スコア</span><b>' + esc(num(p0.score, 1)) + '</b><span>税引後配当の増減</span><b>' + deltaHtml(p0.after_tax_dividend_delta) + '</b></div>' +
+      '<div class="kv" style="margin-top:10px"><span>提案のおすすめ度</span><b>' + esc(num(p0.score, 1)) + '</b><span>税引後配当の増減</span><b>' + deltaHtml(p0.after_tax_dividend_delta) + '</b></div>' +
       (arr(P().pairs).length > 1 ? '<p class="small">ほか ' + (arr(P().pairs).length - 1) + ' 件の提案があります</p>' : '') + '</div>';
   }
 
@@ -799,6 +799,7 @@ function renderProposals(){
   var p = P(), pairs = arr(p.pairs), out = "";
   if(overlayReqs().length) out += '<div class="banner info">保有の編集はこの端末に即時反映されていますが、入れ替え提案は夜の同期で再計算されます。</div>';
   out += '<p class="small">' + (nz(p.generated_at) ? "生成 " + esc(fmtDate(p.generated_at)) : "") + (nz(p.mode) ? " ／ モード: " + esc(p.mode) : "") + '</p>';
+  out += '<div class="card"><p class="small" style="margin:0">入れ替え提案は、下の買い推奨ランキングとは<b>別の基準</b>です。提案のおすすめ度75点以上・買う側の会社の質80点以上・利回りが0.8ポイント以上上がる・売る時の税金が増えた配当で5年以内に回収できる、を全部満たした組だけ出します（満たす組が無ければ0件）。ここの「75点」は、買い推奨得点の「75点以上＝強気買い」とは意味が違います。</p></div>';
   if(!pairs.length) out += '<div class="card"><div class="empty">現在、条件を満たす提案はありません</div></div>';
   pairs.forEach(function(pr, idx){
     pr = obj(pr);
@@ -806,7 +807,7 @@ function renderProposals(){
     var c = '<div class="card">';
     c += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="badge">提案 ' + (idx + 1) + '</span>' +
       (pr.bundle || sells.length > 1 ? '<span class="badge b-gold">束ね売り ' + esc(pr.sell_count || sells.length) + '銘柄</span>' : '') +
-      '<span style="margin-left:auto" class="score">' + esc(num(pr.score, 1)) + '<span class="small"> 点</span></span></div>';
+      '<span style="margin-left:auto" class="score"><span class="small">おすすめ度 </span>' + esc(num(pr.score, 1)) + '<span class="small"> 点</span></span></div>';
     // sell side
     var sellHtml;
     if(sells.length > 1){
@@ -871,7 +872,8 @@ function renderProposals(){
   if(rankItems.length){
     out += '<div class="card"><h2>買い推奨ランキング</h2>' +
       '<p class="small">買い推奨得点の高い順です。判定：75点以上=強気買い／65点以上=買い推奨／50点以上=監視／35点以上=売り推奨／35点未満=弱気売り。利回りは会社の予想配当ベース（記念・特別配当を含む実績では水増ししない）。' +
-      esc(ranking.gate_ja || "") + '</p>' +
+      esc(ranking.gate_ja || "") +
+      ' ※この得点は「その銘柄を買ってよいか」の目安で、上の入れ替え提案とは基準が別です。入れ替え提案は売る側との比較（おすすめ度75点以上・買う側の会社の質80点以上・利回り改善0.8ポイント以上・売却税の回収5年以内）を全部満たした時だけ出します。だから買い推奨得点が75点未満でも65点以上なら「買い推奨」ですし、逆に得点が高くても入れ替え提案にならないことがあります。</p>' +
       rankItems.map(function(b, rankIdx){
         b = obj(b);
         var badge = verdictBadge(b.verdict || verdictFor(b.score)) + (b.buyable ? '<span class="badge b-ok">買い可</span>'
